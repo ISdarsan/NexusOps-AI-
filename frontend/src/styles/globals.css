@@ -3,9 +3,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ═══════════════════════════════════════════════════════════
+/*
+ * Design-token strategy:
+ *   @apply  — only standard built-in Tailwind utilities (layout, spacing, sizing, typography)
+ *   theme() — all custom color / shadow tokens
+ *
+ * This avoids the Tailwind v3 dev-mode bug where @apply cannot resolve custom
+ * token utilities (text-ink, bg-page, etc.) because JIT hasn't generated them yet.
+ */
+
+/* ═══════════════════════════════════════════════════
    BASE
-═══════════════════════════════════════════════════════════ */
+═══════════════════════════════════════════════════ */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -14,34 +23,32 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    color: #20243A;
-    background: #F7F8FC;
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.page');
   }
 
   body {
-    background-color: #F7F8FC;
-    color: #20243A;
     min-height: 100vh;
+    background-color: theme('colors.page');
+    color: theme('colors.ink.DEFAULT');
   }
 
-  h1 { @apply text-2xl font-bold tracking-tight; color: #20243A; }
-  h2 { @apply text-xl font-bold tracking-tight;  color: #20243A; }
-  h3 { @apply text-lg font-semibold;             color: #20243A; }
-  h4 { @apply text-base font-semibold;           color: #20243A; }
+  h1 { @apply text-2xl font-bold tracking-tight; color: theme('colors.ink.DEFAULT'); }
+  h2 { @apply text-xl  font-bold tracking-tight; color: theme('colors.ink.DEFAULT'); }
+  h3 { @apply text-lg  font-semibold;            color: theme('colors.ink.DEFAULT'); }
+  h4 { @apply text-base font-semibold;           color: theme('colors.ink.DEFAULT'); }
 
   :focus-visible {
-    outline: 2px solid #6558D3;
+    outline: 2px solid theme('colors.primary.DEFAULT');
     outline-offset: 2px;
     border-radius: 4px;
   }
 
-  /* Scrollbar */
   ::-webkit-scrollbar       { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #D5D7E5; border-radius: 99px; }
-  ::-webkit-scrollbar-thumb:hover { background: #A0A6BE; }
+  ::-webkit-scrollbar-thumb { background: theme('colors.line.strong'); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: theme('colors.ink.muted'); }
 
-  /* ── Reduced Motion (UX Pro Max: animation/reduced-motion — severity HIGH) ── */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -52,193 +59,292 @@
   }
 }
 
-/* ═══════════════════════════════════════════════════════════
-   DESIGN SYSTEM COMPONENTS
-═══════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════
+   COMPONENTS — layout, spacing & typography via @apply
+                colors via theme()
+═══════════════════════════════════════════════════ */
 @layer components {
 
-  /* ── Layout ──────────────────────────────────────────── */
+  /* ── Page layout ──────────────────────────────── */
   .page-root   { @apply p-6 lg:p-8 max-w-[1400px] space-y-6; }
   .page-header { @apply flex items-center justify-between gap-4 mb-6; }
-  .page-title  { @apply text-2xl font-bold text-ink tracking-tight; }
-  .page-desc   { @apply text-sm text-ink-secondary mt-0.5; }
 
-  /* ── Cards ───────────────────────────────────────────── */
+  .page-title {
+    @apply text-2xl font-bold tracking-tight;
+    color: theme('colors.ink.DEFAULT');
+  }
+  .page-desc {
+    @apply text-sm mt-0.5;
+    color: theme('colors.ink.secondary');
+  }
+
+  /* ── Cards ────────────────────────────────────── */
   .card {
-    @apply bg-canvas rounded-xl border border-line shadow-sm;
+    @apply rounded-xl border;
+    background-color: theme('colors.canvas');
+    border-color: theme('colors.line.DEFAULT');
+    box-shadow: theme('boxShadow.sm');
   }
   .card-hover {
-    @apply card transition-all duration-150 hover:shadow-md hover:border-line-strong cursor-pointer;
+    @apply card transition-all duration-150 cursor-pointer;
+  }
+  .card-hover:hover {
+    box-shadow: theme('boxShadow.md');
+    border-color: theme('colors.line.strong');
   }
   .card-header {
-    @apply px-5 py-4 border-b border-line flex items-center justify-between;
+    @apply px-5 py-4 border-b flex items-center justify-between;
+    border-color: theme('colors.line.DEFAULT');
   }
-  .card-title  { @apply text-sm font-semibold text-ink; }
-  .card-body   { @apply p-5; }
+  .card-title {
+    @apply text-sm font-semibold;
+    color: theme('colors.ink.DEFAULT');
+  }
+  .card-body { @apply p-5; }
 
-  /* ── Metric Cards ────────────────────────────────────── */
+  /* ── Metric cards ─────────────────────────────── */
   .metric-card {
     @apply card p-5 flex flex-col gap-2;
   }
-  .metric-label  { @apply text-xs font-medium text-ink-secondary uppercase tracking-widest; }
-  .metric-value  { @apply text-3xl font-bold text-ink leading-none; }
-  .metric-delta  { @apply text-xs font-medium flex items-center gap-1; }
+  .metric-label {
+    @apply text-xs font-medium uppercase tracking-widest;
+    color: theme('colors.ink.secondary');
+  }
+  .metric-value {
+    @apply text-3xl font-bold leading-none;
+    color: theme('colors.ink.DEFAULT');
+  }
+  .metric-delta { @apply text-xs font-medium flex items-center gap-1; }
 
-  /* ── Buttons ─────────────────────────────────────────── */
+  /* ── Buttons ──────────────────────────────────── */
   .btn {
     @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold
            transition-all duration-150 cursor-pointer select-none
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
+           focus-visible:outline-none focus-visible:ring-2
            disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none;
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 50%);
   }
+
   .btn-primary {
-    @apply btn bg-primary text-white shadow-primary-sm
-           hover:bg-primary-600 active:scale-[0.98];
+    @apply btn active:scale-[0.98];
+    background-color: theme('colors.primary.DEFAULT');
+    color: #fff;
+    box-shadow: theme('boxShadow.primary-sm');
   }
+  .btn-primary:hover { background-color: theme('colors.primary.600'); }
+
   .btn-secondary {
-    @apply btn bg-primary-50 text-primary border border-primary-200
-           hover:bg-primary-100 active:scale-[0.98];
+    @apply btn border active:scale-[0.98];
+    background-color: theme('colors.primary.50');
+    color: theme('colors.primary.DEFAULT');
+    border-color: theme('colors.primary.200');
   }
+  .btn-secondary:hover { background-color: theme('colors.primary.100'); }
+
   .btn-outline {
-    @apply btn bg-canvas text-ink border border-line shadow-xs
-           hover:bg-surface-raised hover:border-line-strong active:scale-[0.98];
+    @apply btn border active:scale-[0.98];
+    background-color: theme('colors.canvas');
+    color: theme('colors.ink.DEFAULT');
+    border-color: theme('colors.line.DEFAULT');
+    box-shadow: theme('boxShadow.xs');
   }
+  .btn-outline:hover {
+    background-color: theme('colors.surface-raised');
+    border-color: theme('colors.line.strong');
+  }
+
   .btn-ghost {
-    @apply btn text-ink-secondary hover:text-ink hover:bg-surface-raised;
+    @apply btn;
+    color: theme('colors.ink.secondary');
   }
+  .btn-ghost:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
+  }
+
   .btn-danger {
-    @apply btn bg-danger text-white shadow-sm
-           hover:bg-danger-dark active:scale-[0.98];
+    @apply btn active:scale-[0.98];
+    background-color: theme('colors.danger.DEFAULT');
+    color: #fff;
+    box-shadow: theme('boxShadow.sm');
   }
+  .btn-danger:hover { background-color: theme('colors.danger.dark'); }
+
   .btn-sm { @apply btn text-xs px-3 py-1.5 gap-1.5; }
   .btn-xs { @apply btn text-[11px] px-2 py-1 gap-1 rounded; }
-  /* UX Pro Max: touch target min 44×44px + visible focus ring (severity CRITICAL) */
+
   .btn-icon {
     @apply w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer
-           text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
-           active:scale-95 relative;
-    /* Expand touch area to 44px without changing layout */
-    min-width: 2rem;
+           transition-colors active:scale-95 relative
+           focus-visible:outline-none focus-visible:ring-2;
+    color: theme('colors.ink.secondary');
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 50%);
   }
-  .btn-icon::before {
-    content: '';
-    position: absolute;
-    inset: -6px;
+  .btn-icon::before { content: ''; position: absolute; inset: -6px; }
+  .btn-icon:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
   }
+
   .btn-icon-sm {
     @apply w-7 h-7 rounded flex items-center justify-center cursor-pointer
-           text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
-           active:scale-95;
+           transition-colors active:scale-95
+           focus-visible:outline-none focus-visible:ring-2;
+    color: theme('colors.ink.secondary');
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 50%);
+  }
+  .btn-icon-sm:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
   }
 
-  /* ── Badges (UX Pro Max: badge chip label wraps — severity HIGH → whitespace-nowrap) ── */
+  /* ── Badges ───────────────────────────────────── */
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold
-           uppercase tracking-wide whitespace-nowrap;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded
+           text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap;
   }
-  .badge-critical { @apply badge bg-danger-light   text-danger-dark; }
-  .badge-high     { @apply badge bg-warning-light  text-warning-dark; }
-  .badge-medium   { @apply badge bg-info-light     text-info; }
-  .badge-low      { @apply badge bg-success-light  text-success-dark; }
+  .badge-critical {
+    @apply badge;
+    background-color: theme('colors.danger.light');
+    color: theme('colors.danger.dark');
+  }
+  .badge-high {
+    @apply badge;
+    background-color: theme('colors.warning.light');
+    color: theme('colors.warning.dark');
+  }
+  .badge-medium {
+    @apply badge;
+    background-color: theme('colors.info.light');
+    color: theme('colors.info.DEFAULT');
+  }
+  .badge-low {
+    @apply badge;
+    background-color: theme('colors.success.light');
+    color: theme('colors.success.dark');
+  }
 
+  /* ── Status pills ─────────────────────────────── */
   .status-pill {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap;
   }
-  .status-new        { @apply status-pill bg-primary-50 text-primary; }
-  .status-triaged    { @apply status-pill bg-secondary-light text-secondary; }
-  .status-assigned   { @apply status-pill bg-accent-light text-accent; }
-  .status-in-progress{ @apply status-pill bg-warning-light text-warning-dark; }
-  .status-waiting    { @apply status-pill bg-surface-raised text-ink-secondary; }
-  .status-resolved   { @apply status-pill bg-success-light text-success-dark; }
-  .status-closed     { @apply status-pill bg-surface-sunken text-ink-muted; }
+  .status-new        { @apply status-pill; background-color: theme('colors.primary.50');       color: theme('colors.primary.DEFAULT'); }
+  .status-triaged    { @apply status-pill; background-color: theme('colors.secondary.light');   color: theme('colors.secondary.DEFAULT'); }
+  .status-assigned   { @apply status-pill; background-color: theme('colors.accent.light');      color: theme('colors.accent.DEFAULT'); }
+  .status-in-progress{ @apply status-pill; background-color: theme('colors.warning.light');     color: theme('colors.warning.dark'); }
+  .status-waiting    { @apply status-pill; background-color: theme('colors.surface-raised');    color: theme('colors.ink.secondary'); }
+  .status-resolved   { @apply status-pill; background-color: theme('colors.success.light');     color: theme('colors.success.dark'); }
+  .status-closed     { @apply status-pill; background-color: theme('colors.surface-sunken');    color: theme('colors.ink.muted'); }
 
-  /* ── Form controls ───────────────────────────────────── */
+  /* ── Form controls ────────────────────────────── */
   .input {
-    @apply w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-ink
-           placeholder:text-ink-disabled
-           hover:border-line-strong
-           focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15
-           transition-colors duration-150;
+    @apply w-full rounded-lg px-3 py-2 text-sm border transition-colors duration-150 focus:outline-none focus:ring-2;
+    background-color: theme('colors.canvas');
+    border-color: theme('colors.line.DEFAULT');
+    color: theme('colors.ink.DEFAULT');
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 15%);
   }
-  .textarea { @apply input resize-none; }
-  .select   { @apply input appearance-none cursor-pointer; }
-  .label    { @apply block text-xs font-medium text-ink-secondary mb-1.5; }
+  .input::placeholder { color: theme('colors.ink.disabled'); }
+  .input:hover  { border-color: theme('colors.line.strong'); }
+  .input:focus  { border-color: theme('colors.primary.DEFAULT'); }
+
+  .textarea   { @apply input resize-none; }
+  .select     { @apply input appearance-none cursor-pointer; }
+  .label      { @apply block text-xs font-medium mb-1.5; color: theme('colors.ink.secondary'); }
   .form-group { @apply space-y-1.5; }
 
-  /* ── Tables ──────────────────────────────────────────── */
+  /* ── Tables ───────────────────────────────────── */
   .data-table { @apply w-full border-collapse; }
   .data-table th {
-    @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-widest
-           text-ink-muted bg-page border-b border-line sticky top-0;
+    @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-widest border-b sticky top-0;
+    color: theme('colors.ink.muted');
+    background-color: theme('colors.page');
+    border-color: theme('colors.line.DEFAULT');
   }
-  .data-table td { @apply px-4 py-3 border-b border-line/60 text-sm; }
-  .data-table tr:last-child td { @apply border-0; }
-  .data-table tbody tr {
-    @apply hover:bg-surface-raised transition-colors duration-100 cursor-pointer;
+  .data-table td {
+    @apply px-4 py-3 text-sm border-b;
+    border-color: color-mix(in srgb, theme('colors.line.DEFAULT') 60%, transparent);
   }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tbody tr { @apply transition-colors duration-100 cursor-pointer; }
+  .data-table tbody tr:hover { background-color: theme('colors.surface-raised'); }
 
-  /* ── Navigation ──────────────────────────────────────── */
+  /* ── Navigation ───────────────────────────────── */
   .nav-item {
-    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-ink-secondary
-           hover:text-ink hover:bg-surface-raised transition-all duration-100 cursor-pointer;
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium
+           transition-all duration-100 cursor-pointer;
+    color: theme('colors.ink.secondary');
+  }
+  .nav-item:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
   }
   .nav-item-active {
-    @apply nav-item text-primary bg-primary-50 font-semibold;
+    @apply nav-item font-semibold;
+    color: theme('colors.primary.DEFAULT');
+    background-color: theme('colors.primary.50');
   }
   .nav-group-label {
-    @apply px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-muted;
+    @apply px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest;
+    color: theme('colors.ink.muted');
   }
 
-  /* ── Tabs ────────────────────────────────────────────── */
-  .tab-bar   { @apply flex gap-0 border-b border-line mb-6; }
-  .tab       { @apply px-4 py-2.5 text-sm font-medium text-ink-secondary border-b-2 border-transparent
-                       cursor-pointer hover:text-ink transition-colors -mb-px; }
-  .tab-active{ @apply tab text-primary border-primary; }
+  /* ── Tabs ─────────────────────────────────────── */
+  .tab-bar   { @apply flex gap-0 border-b mb-6; border-color: theme('colors.line.DEFAULT'); }
+  .tab       {
+    @apply px-4 py-2.5 text-sm font-medium border-b-2 border-transparent
+           cursor-pointer transition-colors -mb-px;
+    color: theme('colors.ink.secondary');
+  }
+  .tab:hover { color: theme('colors.ink.DEFAULT'); }
+  .tab-active {
+    @apply tab;
+    color: theme('colors.primary.DEFAULT');
+    border-color: theme('colors.primary.DEFAULT');
+  }
 
-  /* ── Skeletons (UX Pro Max: stable skeleton with aria-busy — severity HIGH) ── */
+  /* ── Skeletons ────────────────────────────────── */
   .skeleton {
-    @apply rounded bg-line animate-[shimmer_1.6s_linear_infinite]
-           bg-gradient-to-r from-line via-surface-raised to-line
-           bg-[length:200%_100%];
+    @apply rounded animate-[shimmer_1.6s_linear_infinite]
+           bg-gradient-to-r bg-[length:200%_100%];
+    background-color: theme('colors.line.DEFAULT');
+    --tw-gradient-from: theme('colors.line.DEFAULT');
+    --tw-gradient-via: theme('colors.surface-raised');
+    --tw-gradient-to: theme('colors.line.DEFAULT');
   }
-  /* Loading container: add aria-busy="true" in JSX */
-  .loading-region { @apply relative; }
 
-  /* ── Misc ─────────────────────────────────────────────── */
-  .divider { @apply border-t border-line; }
-  .section-label { @apply text-[11px] font-bold uppercase tracking-widest text-ink-muted mb-3; }
-  .empty-state { @apply flex flex-col items-center justify-center py-16 text-center; }
-  .empty-icon  { @apply w-12 h-12 text-ink-muted mx-auto mb-4; }
-  .empty-title { @apply text-sm font-semibold text-ink-secondary mb-1; }
-  .empty-desc  { @apply text-xs text-ink-muted max-w-xs mx-auto; }
+  /* ── Misc helpers ─────────────────────────────── */
+  .divider       { @apply border-t; border-color: theme('colors.line.DEFAULT'); }
+  .section-label { @apply text-[11px] font-bold uppercase tracking-widest mb-3; color: theme('colors.ink.muted'); }
+  .empty-state   { @apply flex flex-col items-center justify-center py-16 text-center; }
+  .empty-icon    { @apply w-12 h-12 mx-auto mb-4; color: theme('colors.ink.muted'); }
+  .empty-title   { @apply text-sm font-semibold mb-1; color: theme('colors.ink.secondary'); }
+  .empty-desc    { @apply text-xs max-w-xs mx-auto; color: theme('colors.ink.muted'); }
 
-  /* ── Tooltip ─────────────────────────────────────────── */
+  /* ── Tooltip ──────────────────────────────────── */
   .tooltip {
-    @apply absolute z-50 px-2 py-1 text-xs text-white bg-ink rounded shadow-lg
-           pointer-events-none whitespace-nowrap;
+    @apply absolute z-50 px-2 py-1 text-xs text-white rounded pointer-events-none whitespace-nowrap;
+    background-color: theme('colors.ink.DEFAULT');
+    box-shadow: theme('boxShadow.lg');
   }
 
-  /* ── Agent / AI badges ───────────────────────────────── */
-  .agent-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
-  }
-  .agent-triage     { @apply agent-badge bg-primary-50 text-primary; }
-  .agent-invest     { @apply agent-badge bg-accent-light text-accent; }
-  .agent-resolution { @apply agent-badge bg-success-light text-success-dark; }
-  .agent-sla        { @apply agent-badge bg-warning-light text-warning-dark; }
-  .agent-bi         { @apply agent-badge bg-secondary-light text-secondary; }
+  /* ── Agent badges ─────────────────────────────── */
+  .agent-badge   { @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold; }
+  .agent-triage     { @apply agent-badge; background-color: theme('colors.primary.50');      color: theme('colors.primary.DEFAULT'); }
+  .agent-invest     { @apply agent-badge; background-color: theme('colors.accent.light');     color: theme('colors.accent.DEFAULT'); }
+  .agent-resolution { @apply agent-badge; background-color: theme('colors.success.light');    color: theme('colors.success.dark'); }
+  .agent-sla        { @apply agent-badge; background-color: theme('colors.warning.light');    color: theme('colors.warning.dark'); }
+  .agent-bi         { @apply agent-badge; background-color: theme('colors.secondary.light');  color: theme('colors.secondary.DEFAULT'); }
 
-  /* ── SLA bar ─────────────────────────────────────────── */
-  .sla-bar { @apply h-1.5 rounded-full bg-line overflow-hidden; }
-  .sla-fill-healthy   { @apply h-full rounded-full bg-success; }
-  .sla-fill-warning   { @apply h-full rounded-full bg-warning; }
-  .sla-fill-critical  { @apply h-full rounded-full bg-danger; }
+  /* ── SLA bar ──────────────────────────────────── */
+  .sla-bar { @apply h-1.5 rounded-full overflow-hidden; background-color: theme('colors.line.DEFAULT'); }
+  .sla-fill-healthy  { @apply h-full rounded-full; background-color: theme('colors.success.DEFAULT'); }
+  .sla-fill-warning  { @apply h-full rounded-full; background-color: theme('colors.warning.DEFAULT'); }
+  .sla-fill-critical { @apply h-full rounded-full; background-color: theme('colors.danger.DEFAULT'); }
 
-  /* ── Priority dot ────────────────────────────────────── */
-  .dot-critical { @apply w-2 h-2 rounded-full bg-danger inline-block; }
-  .dot-high     { @apply w-2 h-2 rounded-full bg-warning inline-block; }
-  .dot-medium   { @apply w-2 h-2 rounded-full bg-info inline-block; }
-  .dot-low      { @apply w-2 h-2 rounded-full bg-success inline-block; }
+  /* ── Priority dots ────────────────────────────── */
+  .dot-critical { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.danger.DEFAULT'); }
+  .dot-high     { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.warning.DEFAULT'); }
+  .dot-medium   { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.info.DEFAULT'); }
+  .dot-low      { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.success.DEFAULT'); }
 }
