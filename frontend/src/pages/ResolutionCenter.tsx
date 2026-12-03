@@ -1,107 +1,122 @@
 import { useEffect, useState } from 'react'
-import { Wrench, CheckCircle, Clock, Search, ChevronRight, Bot } from 'lucide-react'
+import { Wrench, Bot, CheckCircle2, ThumbsUp, ThumbsDown, ChevronRight } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { api } from '@/lib/api'
-import { priorityColor, statusColor } from '@/lib/utils'
+import { priorityBadge, statusPill } from '@/lib/utils'
 
 export default function ResolutionCenter() {
   const [tickets, setTickets] = useState<any[]>([])
-  const [audits, setAudits] = useState<any[]>([])
+  const [audits,  setAudits]  = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    Promise.all([
-      api.tickets({ status: 'IN_PROGRESS' }),
-      api.tickets({ status: 'ASSIGNED' }),
-      api.auditDecisions(),
-    ]).then(([inProg, assigned, aud]) => {
-      setTickets([...(inProg.tickets || []), ...(assigned.tickets || [])])
-      setAudits(aud.filter((a: any) => a.decision_type === 'resolution_plan'))
-    }).finally(() => setLoading(false))
-  }, [])
+  const load = async () => {
+    setLoading(true)
+    try {
+      const [a, b, aud] = await Promise.all([
+        api.tickets({ status: 'IN_PROGRESS' }),
+        api.tickets({ status: 'ASSIGNED' }),
+        api.auditDecisions(),
+      ])
+      setTickets([...(a.tickets ?? []), ...(b.tickets ?? [])])
+      setAudits(aud.filter((x: any) => x.decision_type === 'resolution_plan'))
+    } finally { setLoading(false) }
+  }
+
+  const approve = async (id: string, approved: boolean) => {
+    await api.approveDecision(id, approved)
+    await load()
+  }
+
+  useEffect(() => { load() }, [])
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl">
-      <div>
-        <h2 className="text-xl font-bold text-text-primary">Resolution Center</h2>
-        <p className="text-sm text-text-muted mt-0.5">AI-assisted resolution planning and knowledge base</p>
+    <div className="page-root">
+      <div className="page-header">
+        <div>
+          <h2 className="page-title">Resolution Center</h2>
+          <p className="page-desc">AI-assisted resolution planning, knowledge base recommendations and approvals</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-5 gap-6">
         {/* Active Work Items */}
-        <div className="nexus-card overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-border">
-            <span className="text-sm font-semibold text-text-primary">In Progress / Assigned ({tickets.length})</span>
+        <div className="col-span-2 card overflow-hidden">
+          <div className="card-header">
+            <span className="card-title">Active Work Items</span>
+            <span className="text-xs text-ink-muted">{tickets.length} tickets</span>
           </div>
-          <div className="divide-y divide-surface-border max-h-96 overflow-y-auto">
-            {loading ? (
-              [...Array(3)].map((_, i) => <div key={i} className="p-4"><div className="h-12 bg-surface-overlay rounded animate-pulse" /></div>)
-            ) : tickets.length === 0 ? (
-              <div className="p-8 text-center text-text-muted text-sm">No tickets in progress</div>
-            ) : tickets.map((t) => (
-              <div key={t.id} className="p-4 hover:bg-surface-overlay transition-colors">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-mono text-accent-cyan mb-0.5">{t.ticket_number}</div>
-                    <div className="text-sm text-text-primary font-medium leading-snug">{t.title}</div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className={`priority-badge text-xs ${priorityColor(t.priority)}`}>{t.priority}</span>
-                      <span className={`status-badge text-xs ${statusColor(t.status)}`}>{t.status}</span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={async () => { await api.orchestrateTicket(t.id) }}
-                    className="btn-ghost text-xs flex-shrink-0"
-                  >
-                    <Bot className="w-3.5 h-3.5" />
-                  </button>
+          <div className="divide-y divide-line/60 max-h-[600px] overflow-y-auto">
+            {loading ? [...Array(4)].map((_, i) => <div key={i} className="p-4"><div className="skeleton h-16 rounded" /></div>) :
+            tickets.length === 0 ? (
+              <div className="empty-state"><Wrench className="empty-icon" /><div className="empty-title">No active tickets</div></div>
+            ) : tickets.map(t => (
+              <div key={t.id} className="p-4 hover:bg-surface-raised transition-colors">
+                <div className="flex items-start gap-2 mb-2">
+                  <span className="font-mono text-xs text-primary font-medium">{t.ticket_number}</span>
+                  <span className={`badge ml-auto ${priorityBadge(t.priority)}`}>{t.priority}</span>
+                </div>
+                <div className="text-sm font-medium text-ink leading-snug mb-2">{t.title}</div>
+                <div className="flex items-center gap-2">
+                  <span className={statusPill(t.status)}>{t.status.replace('_',' ')}</span>
+                  {t.assignee && <span className="text-xs text-ink-muted">{t.assignee.name}</span>}
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Resolution Plans */}
-        <div className="nexus-card overflow-hidden">
-          <div className="px-4 py-3 border-b border-surface-border">
-            <span className="text-sm font-semibold text-text-primary">AI Resolution Plans</span>
-          </div>
-          <div className="divide-y divide-surface-border max-h-96 overflow-y-auto">
-            {audits.length === 0 ? (
-              <div className="p-8 text-center text-text-muted text-sm">No resolution plans yet. Run AI orchestration on a ticket.</div>
-            ) : audits.map((a: any) => (
-              <div key={a.id} className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <Bot className="w-3.5 h-3.5 text-status-low" />
-                  <span className="text-xs text-text-muted">{a.decision_type}</span>
-                  {a.human_approved === null && (
-                    <span className="ml-auto text-xs bg-status-high/10 text-status-high px-1.5 py-0.5 rounded">Needs Approval</span>
-                  )}
-                  {a.human_approved === true && (
-                    <span className="ml-auto text-xs bg-status-low/10 text-status-low px-1.5 py-0.5 rounded flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> Approved
+        {/* AI Resolution Plans */}
+        <div className="col-span-3 space-y-4">
+          <div className="card-title">AI Resolution Plans</div>
+          {loading ? [...Array(2)].map((_, i) => (
+            <div key={i} className="card p-4"><div className="skeleton h-24 rounded" /></div>
+          )) : audits.length === 0 ? (
+            <div className="card empty-state py-16">
+              <Bot className="empty-icon" />
+              <div className="empty-title">No resolution plans yet</div>
+              <div className="empty-desc">Run AI orchestration on a ticket to generate resolution recommendations</div>
+            </div>
+          ) : audits.map((a, i) => (
+            <motion.div key={a.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+              className="card p-5">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="agent-resolution">Resolution Agent</span>
+                  <span className="text-xs text-ink-muted px-2 py-0.5 bg-surface-raised rounded">{a.decision_type}</span>
+                  {a.confidence && <span className="text-xs text-ink-muted ml-auto">{(a.confidence * 100).toFixed(0)}% confidence</span>}
+                </div>
+                <div className="flex-shrink-0">
+                  {a.human_approved === null ? (
+                    <div className="flex gap-2">
+                      <button onClick={() => approve(a.id, true)} className="btn-sm bg-success-light text-success-dark border border-success/20 hover:bg-success/20">
+                        <ThumbsUp className="w-3.5 h-3.5" /> Approve
+                      </button>
+                      <button onClick={() => approve(a.id, false)} className="btn-sm bg-danger-light text-danger-dark border border-danger/20 hover:bg-danger/20">
+                        <ThumbsDown className="w-3.5 h-3.5" /> Reject
+                      </button>
+                    </div>
+                  ) : (
+                    <span className={`flex items-center gap-1.5 text-xs font-medium ${a.human_approved ? 'text-success-dark' : 'text-danger'}`}>
+                      <CheckCircle2 className="w-3.5 h-3.5" />{a.human_approved ? 'Approved' : 'Rejected'}
                     </span>
                   )}
                 </div>
-                <div className="text-sm text-text-secondary">{a.decision}</div>
-                {a.evidence?.length > 0 && (
-                  <ul className="mt-2 space-y-1">
-                    {a.evidence.slice(0, 3).map((step: string, i: number) => (
-                      <li key={i} className="flex items-start gap-1.5 text-xs text-text-muted">
-                        <span className="text-accent-cyan">{i + 1}.</span> {step}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {a.human_approved === null && (
-                  <div className="flex gap-2 mt-3">
-                    <button onClick={async () => { await api.approveDecision(a.id, true) }} className="text-xs px-3 py-1.5 bg-status-low/10 text-status-low border border-status-low/20 rounded-lg">
-                      Approve & Execute
-                    </button>
-                  </div>
-                )}
               </div>
-            ))}
-          </div>
+
+              <div className="text-sm font-medium text-ink mb-3">{a.decision}</div>
+
+              {(a.evidence ?? []).length > 0 && (
+                <ol className="space-y-2">
+                  {a.evidence.slice(0, 5).map((step: string, j: number) => (
+                    <li key={j} className="flex items-start gap-2.5 text-sm text-ink-secondary">
+                      <span className="w-5 h-5 rounded-full bg-primary-50 text-primary flex items-center justify-center text-[11px] font-bold flex-shrink-0 mt-0.5">{j + 1}</span>
+                      <span className="leading-relaxed">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </motion.div>
+          ))}
         </div>
       </div>
     </div>

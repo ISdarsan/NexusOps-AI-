@@ -5,40 +5,59 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function priorityColor(p: string) {
+export function priorityBadge(p: string) {
   const map: Record<string, string> = {
-    CRITICAL: 'priority-critical',
-    HIGH: 'priority-high',
-    MEDIUM: 'priority-medium',
-    LOW: 'priority-low',
+    CRITICAL: 'badge-critical',
+    HIGH:     'badge-high',
+    MEDIUM:   'badge-medium',
+    LOW:      'badge-low',
   }
-  return map[p] ?? 'priority-low'
+  return map[p] ?? 'badge-low'
 }
 
-export function statusColor(s: string) {
+/** Legacy alias kept for components that still use priorityColor */
+export const priorityColor = priorityBadge
+
+export function priorityDot(p: string) {
   const map: Record<string, string> = {
-    NEW: 'bg-accent-blue/10 text-accent-blue',
-    TRIAGED: 'bg-accent-violet/10 text-accent-violet',
-    ASSIGNED: 'bg-accent-cyan/10 text-accent-cyan',
-    IN_PROGRESS: 'bg-status-high/10 text-status-high',
-    WAITING: 'bg-text-muted/20 text-text-secondary',
-    RESOLVED: 'bg-status-low/10 text-status-low',
-    CLOSED: 'bg-surface-overlay text-text-muted',
+    CRITICAL: 'dot-critical',
+    HIGH:     'dot-high',
+    MEDIUM:   'dot-medium',
+    LOW:      'dot-low',
   }
-  return map[s] ?? 'bg-surface-overlay text-text-muted'
+  return map[p] ?? 'dot-low'
 }
 
-export function slaStatusColor(s: string) {
+export function statusPill(s: string) {
   const map: Record<string, string> = {
-    breached: 'text-status-critical',
-    critical: 'text-status-critical',
-    at_risk: 'text-status-high',
-    warning: 'text-status-medium',
-    healthy: 'text-status-low',
-    unknown: 'text-text-muted',
+    NEW:         'status-new',
+    TRIAGED:     'status-triaged',
+    ASSIGNED:    'status-assigned',
+    IN_PROGRESS: 'status-in-progress',
+    WAITING:     'status-waiting',
+    RESOLVED:    'status-resolved',
+    CLOSED:      'status-closed',
   }
-  return map[s] ?? 'text-text-muted'
+  return map[s] ?? 'status-pill bg-surface-raised text-ink-secondary'
 }
+
+/** Legacy alias */
+export const statusColor = statusPill
+
+export function slaChipClass(s: string) {
+  const map: Record<string, string> = {
+    breached: 'text-danger font-semibold',
+    critical: 'text-danger font-semibold',
+    at_risk:  'text-warning-dark font-medium',
+    warning:  'text-warning-dark',
+    healthy:  'text-success-dark',
+    unknown:  'text-ink-muted',
+  }
+  return map[s] ?? 'text-ink-muted'
+}
+
+/** Legacy alias */
+export const slaStatusColor = slaChipClass
 
 export function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
@@ -55,4 +74,22 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   })
+}
+
+export function formatDateShort(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+export function priorityTextColor(p: string): string {
+  const map: Record<string, string> = {
+    CRITICAL: 'text-danger',
+    HIGH:     'text-warning-dark',
+    MEDIUM:   'text-info',
+    LOW:      'text-success-dark',
+  }
+  return map[p] ?? 'text-ink-secondary'
+}
+
+export function clamp(v: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, v))
 }

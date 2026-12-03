@@ -3,123 +3,348 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design-token strategy:
+ *   @apply  — only standard built-in Tailwind utilities (layout, spacing, sizing, typography)
+ *   theme() — all custom color / shadow tokens
+ *
+ * This avoids the Tailwind v3 dev-mode bug where @apply cannot resolve custom
+ * token utilities (text-ink, bg-page, etc.) because JIT hasn't generated them yet.
+ */
+
+/* ═══════════════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════════════ */
 @layer base {
-  * {
-    @apply border-surface-border;
-    box-sizing: border-box;
-  }
+  *, *::before, *::after { box-sizing: border-box; }
 
   html {
-    @apply bg-surface-base text-text-primary;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.page');
   }
 
   body {
-    @apply bg-surface-base text-text-primary min-h-screen;
-    overflow-x: hidden;
+    min-height: 100vh;
+    background-color: theme('colors.page');
+    color: theme('colors.ink.DEFAULT');
   }
 
-  ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+  h1 { @apply text-2xl font-bold tracking-tight; color: theme('colors.ink.DEFAULT'); }
+  h2 { @apply text-xl  font-bold tracking-tight; color: theme('colors.ink.DEFAULT'); }
+  h3 { @apply text-lg  font-semibold;            color: theme('colors.ink.DEFAULT'); }
+  h4 { @apply text-base font-semibold;           color: theme('colors.ink.DEFAULT'); }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.primary.DEFAULT');
+    outline-offset: 2px;
+    border-radius: 4px;
   }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-surface-border rounded-full;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-text-muted;
+
+  ::-webkit-scrollbar       { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: theme('colors.line.strong'); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: theme('colors.ink.muted'); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
+/* ═══════════════════════════════════════════════════
+   COMPONENTS — layout, spacing & typography via @apply
+                colors via theme()
+═══════════════════════════════════════════════════ */
 @layer components {
-  .nexus-card {
-    @apply bg-surface-elevated border border-surface-border rounded-xl;
+
+  /* ── Page layout ──────────────────────────────── */
+  .page-root   { @apply p-6 lg:p-8 max-w-[1400px] space-y-6; }
+  .page-header { @apply flex items-center justify-between gap-4 mb-6; }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight;
+    color: theme('colors.ink.DEFAULT');
+  }
+  .page-desc {
+    @apply text-sm mt-0.5;
+    color: theme('colors.ink.secondary');
   }
 
-  .nexus-card-hover {
-    @apply nexus-card transition-colors duration-150 hover:border-surface-overlay cursor-pointer;
+  /* ── Cards ────────────────────────────────────── */
+  .card {
+    @apply rounded-xl border;
+    background-color: theme('colors.canvas');
+    border-color: theme('colors.line.DEFAULT');
+    box-shadow: theme('boxShadow.sm');
   }
+  .card-hover {
+    @apply card transition-all duration-150 cursor-pointer;
+  }
+  .card-hover:hover {
+    box-shadow: theme('boxShadow.md');
+    border-color: theme('colors.line.strong');
+  }
+  .card-header {
+    @apply px-5 py-4 border-b flex items-center justify-between;
+    border-color: theme('colors.line.DEFAULT');
+  }
+  .card-title {
+    @apply text-sm font-semibold;
+    color: theme('colors.ink.DEFAULT');
+  }
+  .card-body { @apply p-5; }
 
-  .priority-badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wide;
-  }
-
-  .priority-critical {
-    @apply bg-status-critical/10 text-status-critical border border-status-critical/20;
-  }
-  .priority-high {
-    @apply bg-status-high/10 text-status-high border border-status-high/20;
-  }
-  .priority-medium {
-    @apply bg-status-medium/10 text-status-medium border border-status-medium/20;
-  }
-  .priority-low {
-    @apply bg-status-low/10 text-status-low border border-status-low/20;
-  }
-
-  .status-badge {
-    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium;
-  }
-
+  /* ── Metric cards ─────────────────────────────── */
   .metric-card {
-    @apply nexus-card p-4 flex flex-col gap-1;
+    @apply card p-5 flex flex-col gap-2;
+  }
+  .metric-label {
+    @apply text-xs font-medium uppercase tracking-widest;
+    color: theme('colors.ink.secondary');
+  }
+  .metric-value {
+    @apply text-3xl font-bold leading-none;
+    color: theme('colors.ink.DEFAULT');
+  }
+  .metric-delta { @apply text-xs font-medium flex items-center gap-1; }
+
+  /* ── Buttons ──────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold
+           transition-all duration-150 cursor-pointer select-none
+           focus-visible:outline-none focus-visible:ring-2
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none;
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 50%);
   }
 
   .btn-primary {
-    @apply px-4 py-2 bg-accent-cyan text-surface-base font-semibold text-sm rounded-lg
-           hover:bg-cyan-400 transition-colors duration-150 cursor-pointer
-           flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply btn active:scale-[0.98];
+    background-color: theme('colors.primary.DEFAULT');
+    color: #fff;
+    box-shadow: theme('boxShadow.primary-sm');
+  }
+  .btn-primary:hover { background-color: theme('colors.primary.600'); }
+
+  .btn-secondary {
+    @apply btn border active:scale-[0.98];
+    background-color: theme('colors.primary.50');
+    color: theme('colors.primary.DEFAULT');
+    border-color: theme('colors.primary.200');
+  }
+  .btn-secondary:hover { background-color: theme('colors.primary.100'); }
+
+  .btn-outline {
+    @apply btn border active:scale-[0.98];
+    background-color: theme('colors.canvas');
+    color: theme('colors.ink.DEFAULT');
+    border-color: theme('colors.line.DEFAULT');
+    box-shadow: theme('boxShadow.xs');
+  }
+  .btn-outline:hover {
+    background-color: theme('colors.surface-raised');
+    border-color: theme('colors.line.strong');
   }
 
   .btn-ghost {
-    @apply px-3 py-2 text-text-secondary text-sm rounded-lg
-           hover:bg-surface-overlay hover:text-text-primary transition-colors duration-150 cursor-pointer
-           flex items-center gap-2;
+    @apply btn;
+    color: theme('colors.ink.secondary');
+  }
+  .btn-ghost:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
   }
 
   .btn-danger {
-    @apply px-4 py-2 bg-status-critical/10 text-status-critical border border-status-critical/20
-           font-semibold text-sm rounded-lg hover:bg-status-critical/20 transition-colors duration-150 cursor-pointer
-           flex items-center gap-2;
+    @apply btn active:scale-[0.98];
+    background-color: theme('colors.danger.DEFAULT');
+    color: #fff;
+    box-shadow: theme('boxShadow.sm');
+  }
+  .btn-danger:hover { background-color: theme('colors.danger.dark'); }
+
+  .btn-sm { @apply btn text-xs px-3 py-1.5 gap-1.5; }
+  .btn-xs { @apply btn text-[11px] px-2 py-1 gap-1 rounded; }
+
+  .btn-icon {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer
+           transition-colors active:scale-95 relative
+           focus-visible:outline-none focus-visible:ring-2;
+    color: theme('colors.ink.secondary');
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 50%);
+  }
+  .btn-icon::before { content: ''; position: absolute; inset: -6px; }
+  .btn-icon:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
   }
 
-  .input-field {
-    @apply w-full bg-surface-base border border-surface-border rounded-lg px-3 py-2
-           text-text-primary text-sm placeholder:text-text-muted
-           focus:outline-none focus:border-accent-cyan/60 transition-colors;
+  .btn-icon-sm {
+    @apply w-7 h-7 rounded flex items-center justify-center cursor-pointer
+           transition-colors active:scale-95
+           focus-visible:outline-none focus-visible:ring-2;
+    color: theme('colors.ink.secondary');
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 50%);
+  }
+  .btn-icon-sm:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
   }
 
-  .select-field {
-    @apply input-field appearance-none cursor-pointer;
+  /* ── Badges ───────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded
+           text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap;
+  }
+  .badge-critical {
+    @apply badge;
+    background-color: theme('colors.danger.light');
+    color: theme('colors.danger.dark');
+  }
+  .badge-high {
+    @apply badge;
+    background-color: theme('colors.warning.light');
+    color: theme('colors.warning.dark');
+  }
+  .badge-medium {
+    @apply badge;
+    background-color: theme('colors.info.light');
+    color: theme('colors.info.DEFAULT');
+  }
+  .badge-low {
+    @apply badge;
+    background-color: theme('colors.success.light');
+    color: theme('colors.success.dark');
   }
 
-  .table-row {
-    @apply border-b border-surface-border hover:bg-surface-overlay/40 transition-colors duration-100;
+  /* ── Status pills ─────────────────────────────── */
+  .status-pill {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap;
   }
+  .status-new        { @apply status-pill; background-color: theme('colors.primary.50');       color: theme('colors.primary.DEFAULT'); }
+  .status-triaged    { @apply status-pill; background-color: theme('colors.secondary.light');   color: theme('colors.secondary.DEFAULT'); }
+  .status-assigned   { @apply status-pill; background-color: theme('colors.accent.light');      color: theme('colors.accent.DEFAULT'); }
+  .status-in-progress{ @apply status-pill; background-color: theme('colors.warning.light');     color: theme('colors.warning.dark'); }
+  .status-waiting    { @apply status-pill; background-color: theme('colors.surface-raised');    color: theme('colors.ink.secondary'); }
+  .status-resolved   { @apply status-pill; background-color: theme('colors.success.light');     color: theme('colors.success.dark'); }
+  .status-closed     { @apply status-pill; background-color: theme('colors.surface-sunken');    color: theme('colors.ink.muted'); }
 
-  .table-header {
-    @apply text-text-muted text-xs uppercase tracking-widest font-medium;
+  /* ── Form controls ────────────────────────────── */
+  .input {
+    @apply w-full rounded-lg px-3 py-2 text-sm border transition-colors duration-150 focus:outline-none focus:ring-2;
+    background-color: theme('colors.canvas');
+    border-color: theme('colors.line.DEFAULT');
+    color: theme('colors.ink.DEFAULT');
+    --tw-ring-color: theme('colors.primary.DEFAULT' / 15%);
   }
+  .input::placeholder { color: theme('colors.ink.disabled'); }
+  .input:hover  { border-color: theme('colors.line.strong'); }
+  .input:focus  { border-color: theme('colors.primary.DEFAULT'); }
 
+  .textarea   { @apply input resize-none; }
+  .select     { @apply input appearance-none cursor-pointer; }
+  .label      { @apply block text-xs font-medium mb-1.5; color: theme('colors.ink.secondary'); }
+  .form-group { @apply space-y-1.5; }
+
+  /* ── Tables ───────────────────────────────────── */
+  .data-table { @apply w-full border-collapse; }
+  .data-table th {
+    @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-widest border-b sticky top-0;
+    color: theme('colors.ink.muted');
+    background-color: theme('colors.page');
+    border-color: theme('colors.line.DEFAULT');
+  }
+  .data-table td {
+    @apply px-4 py-3 text-sm border-b;
+    border-color: color-mix(in srgb, theme('colors.line.DEFAULT') 60%, transparent);
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tbody tr { @apply transition-colors duration-100 cursor-pointer; }
+  .data-table tbody tr:hover { background-color: theme('colors.surface-raised'); }
+
+  /* ── Navigation ───────────────────────────────── */
   .nav-item {
     @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium
-           text-text-secondary hover:text-text-primary hover:bg-surface-overlay
-           transition-colors duration-150 cursor-pointer;
+           transition-all duration-100 cursor-pointer;
+    color: theme('colors.ink.secondary');
   }
-
+  .nav-item:hover {
+    color: theme('colors.ink.DEFAULT');
+    background-color: theme('colors.surface-raised');
+  }
   .nav-item-active {
-    @apply nav-item text-text-primary bg-accent-cyan/10 border border-accent-cyan/20;
+    @apply nav-item font-semibold;
+    color: theme('colors.primary.DEFAULT');
+    background-color: theme('colors.primary.50');
+  }
+  .nav-group-label {
+    @apply px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest;
+    color: theme('colors.ink.muted');
   }
 
-  .section-header {
-    @apply flex items-center justify-between mb-6;
+  /* ── Tabs ─────────────────────────────────────── */
+  .tab-bar   { @apply flex gap-0 border-b mb-6; border-color: theme('colors.line.DEFAULT'); }
+  .tab       {
+    @apply px-4 py-2.5 text-sm font-medium border-b-2 border-transparent
+           cursor-pointer transition-colors -mb-px;
+    color: theme('colors.ink.secondary');
+  }
+  .tab:hover { color: theme('colors.ink.DEFAULT'); }
+  .tab-active {
+    @apply tab;
+    color: theme('colors.primary.DEFAULT');
+    border-color: theme('colors.primary.DEFAULT');
   }
 
-  .page-title {
-    @apply text-xl font-bold text-text-primary;
+  /* ── Skeletons ────────────────────────────────── */
+  .skeleton {
+    @apply rounded animate-[shimmer_1.6s_linear_infinite]
+           bg-gradient-to-r bg-[length:200%_100%];
+    background-color: theme('colors.line.DEFAULT');
+    --tw-gradient-from: theme('colors.line.DEFAULT');
+    --tw-gradient-via: theme('colors.surface-raised');
+    --tw-gradient-to: theme('colors.line.DEFAULT');
   }
+
+  /* ── Misc helpers ─────────────────────────────── */
+  .divider       { @apply border-t; border-color: theme('colors.line.DEFAULT'); }
+  .section-label { @apply text-[11px] font-bold uppercase tracking-widest mb-3; color: theme('colors.ink.muted'); }
+  .empty-state   { @apply flex flex-col items-center justify-center py-16 text-center; }
+  .empty-icon    { @apply w-12 h-12 mx-auto mb-4; color: theme('colors.ink.muted'); }
+  .empty-title   { @apply text-sm font-semibold mb-1; color: theme('colors.ink.secondary'); }
+  .empty-desc    { @apply text-xs max-w-xs mx-auto; color: theme('colors.ink.muted'); }
+
+  /* ── Tooltip ──────────────────────────────────── */
+  .tooltip {
+    @apply absolute z-50 px-2 py-1 text-xs text-white rounded pointer-events-none whitespace-nowrap;
+    background-color: theme('colors.ink.DEFAULT');
+    box-shadow: theme('boxShadow.lg');
+  }
+
+  /* ── Agent badges ─────────────────────────────── */
+  .agent-badge   { @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold; }
+  .agent-triage     { @apply agent-badge; background-color: theme('colors.primary.50');      color: theme('colors.primary.DEFAULT'); }
+  .agent-invest     { @apply agent-badge; background-color: theme('colors.accent.light');     color: theme('colors.accent.DEFAULT'); }
+  .agent-resolution { @apply agent-badge; background-color: theme('colors.success.light');    color: theme('colors.success.dark'); }
+  .agent-sla        { @apply agent-badge; background-color: theme('colors.warning.light');    color: theme('colors.warning.dark'); }
+  .agent-bi         { @apply agent-badge; background-color: theme('colors.secondary.light');  color: theme('colors.secondary.DEFAULT'); }
+
+  /* ── SLA bar ──────────────────────────────────── */
+  .sla-bar { @apply h-1.5 rounded-full overflow-hidden; background-color: theme('colors.line.DEFAULT'); }
+  .sla-fill-healthy  { @apply h-full rounded-full; background-color: theme('colors.success.DEFAULT'); }
+  .sla-fill-warning  { @apply h-full rounded-full; background-color: theme('colors.warning.DEFAULT'); }
+  .sla-fill-critical { @apply h-full rounded-full; background-color: theme('colors.danger.DEFAULT'); }
+
+  /* ── Priority dots ────────────────────────────── */
+  .dot-critical { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.danger.DEFAULT'); }
+  .dot-high     { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.warning.DEFAULT'); }
+  .dot-medium   { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.info.DEFAULT'); }
+  .dot-low      { @apply w-2 h-2 rounded-full inline-block; background-color: theme('colors.success.DEFAULT'); }
 }

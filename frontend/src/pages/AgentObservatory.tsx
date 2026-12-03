@@ -1,14 +1,23 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bot, Clock, CheckCircle, XCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Bot, CheckCircle2, XCircle, Clock, RefreshCw, ThumbsUp, ThumbsDown, Eye } from 'lucide-react'
 import { api } from '@/lib/api'
 import { timeAgo, formatDate } from '@/lib/utils'
 
+const AGENT_STYLE: Record<string, { label: string; cls: string }> = {
+  TriageAgent:            { label: 'Triage',         cls: 'agent-triage' },
+  InvestigationAgent:     { label: 'Investigation',  cls: 'agent-invest' },
+  ResolutionAgent:        { label: 'Resolution',     cls: 'agent-resolution' },
+  SLAWatchdog:            { label: 'SLA Watchdog',   cls: 'agent-sla' },
+  BusinessIntelligence:   { label: 'BI',             cls: 'agent-bi' },
+}
+
 export default function AgentObservatory() {
   const [executions, setExecutions] = useState<any[]>([])
-  const [audits, setAudits] = useState<any[]>([])
-  const [tab, setTab] = useState<'executions' | 'audits'>('executions')
-  const [loading, setLoading] = useState(true)
+  const [audits,     setAudits]     = useState<any[]>([])
+  const [tab,        setTab]        = useState<'executions'|'audits'>('executions')
+  const [loading,    setLoading]    = useState(true)
+  const [expanded,   setExpanded]   = useState<string | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -19,99 +28,110 @@ export default function AgentObservatory() {
     } finally { setLoading(false) }
   }
 
-  useEffect(() => { load() }, [])
-
   const approve = async (id: string, approved: boolean) => {
     await api.approveDecision(id, approved)
     await load()
   }
 
-  const AGENT_COLORS: Record<string, string> = {
-    TriageAgent: 'text-accent-cyan bg-accent-cyan/10 border-accent-cyan/20',
-    InvestigationAgent: 'text-accent-blue bg-accent-blue/10 border-accent-blue/20',
-    ResolutionAgent: 'text-status-low bg-status-low/10 border-status-low/20',
-    SLAWatchdog: 'text-status-high bg-status-high/10 border-status-high/20',
-    BusinessIntelligence: 'text-accent-violet bg-accent-violet/10 border-accent-violet/20',
-    Orchestrator: 'text-text-primary bg-surface-overlay border-surface-border',
+  useEffect(() => { load() }, [])
+
+  const stats = {
+    total:     executions.length,
+    completed: executions.filter(e => e.status === 'completed').length,
+    failed:    executions.filter(e => e.status === 'failed').length,
+    pending:   audits.filter(a => a.human_approved === null).length,
   }
 
   return (
-    <div className="p-6 space-y-4 max-w-6xl">
-      <div className="flex items-center justify-between">
+    <div className="page-root">
+      <div className="page-header">
         <div>
-          <h2 className="text-xl font-bold text-text-primary">Agent Observatory</h2>
-          <p className="text-sm text-text-muted mt-0.5">Monitor AI agent activity and decision audit trail</p>
+          <h2 className="page-title">Agent Observatory</h2>
+          <p className="page-desc">Monitor AI agent activity, decision audit trail and human approvals</p>
         </div>
-        <button onClick={load} className="btn-ghost text-xs">
+        <button onClick={load} className="btn-outline btn-sm" disabled={loading}>
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
-      {/* Stats Row */}
+      {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
         {[
-          { label: 'Total Executions', value: executions.length, color: 'text-accent-cyan' },
-          { label: 'Completed', value: executions.filter(e => e.status === 'completed').length, color: 'text-status-low' },
-          { label: 'Failed', value: executions.filter(e => e.status === 'failed').length, color: 'text-status-critical' },
-          { label: 'Pending Approval', value: audits.filter(a => a.human_approved === null).length, color: 'text-status-high' },
-        ].map((s) => (
+          { label: 'Total Executions', value: stats.total,     color: 'text-primary' },
+          { label: 'Completed',        value: stats.completed, color: 'text-success-dark' },
+          { label: 'Failed',           value: stats.failed,    color: 'text-danger' },
+          { label: 'Pending Approval', value: stats.pending,   color: 'text-warning-dark' },
+        ].map(s => (
           <div key={s.label} className="metric-card">
-            <div className="text-xs text-text-muted">{s.label}</div>
-            <div className={`text-2xl font-bold ${s.color}`}>{s.value}</div>
+            <div className="metric-label">{s.label}</div>
+            <div className={`metric-value ${s.color}`}>{s.value}</div>
           </div>
         ))}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-4 border-b border-surface-border">
-        {(['executions', 'audits'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`pb-3 text-sm font-medium border-b-2 transition-colors -mb-px capitalize ${
-              tab === t ? 'border-accent-cyan text-accent-cyan' : 'border-transparent text-text-muted hover:text-text-secondary'
-            }`}>
-            {t === 'executions' ? 'Agent Executions' : 'Decision Audits'}
-          </button>
-        ))}
+      <div className="tab-bar">
+        <button className={tab === 'executions' ? 'tab-active' : 'tab'} onClick={() => setTab('executions')}>
+          Agent Executions
+          <span className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full ${tab === 'executions' ? 'bg-primary text-white' : 'bg-surface-raised text-ink-muted'}`}>{stats.total}</span>
+        </button>
+        <button className={tab === 'audits' ? 'tab-active' : 'tab'} onClick={() => setTab('audits')}>
+          Decision Audits
+          {stats.pending > 0 && <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full bg-warning text-white">{stats.pending}</span>}
+        </button>
       </div>
 
       {tab === 'executions' && (
-        <div className="nexus-card overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-surface-border">
-                {['Agent', 'Ticket', 'Status', 'Summary', 'Duration', 'Time'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left table-header">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                [...Array(5)].map((_, i) => <tr key={i} className="border-b border-surface-border"><td colSpan={6} className="px-4 py-3"><div className="h-4 bg-surface-overlay rounded animate-pulse" /></td></tr>)
-              ) : executions.map((e) => (
-                <motion.tr key={e.id} className="table-row" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded border ${AGENT_COLORS[e.agent_name] ?? 'text-text-muted border-surface-border'}`}>
-                      {e.agent_name}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs font-mono text-text-muted">{e.ticket_id?.slice(0, 8) ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    {e.status === 'completed' ? <CheckCircle className="w-4 h-4 text-status-low" /> :
-                     e.status === 'failed' ? <XCircle className="w-4 h-4 text-status-critical" /> :
-                     <Clock className="w-4 h-4 text-status-medium animate-pulse" />}
-                  </td>
-                  <td className="px-4 py-3 max-w-xs">
-                    <div className="text-xs text-text-secondary truncate">{e.output_summary || e.input_summary || '—'}</div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-text-muted">{e.execution_time_ms ? `${e.execution_time_ms}ms` : '—'}</td>
-                  <td className="px-4 py-3 text-xs text-text-muted">{timeAgo(e.created_at)}</td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto" aria-busy={loading} aria-label="Agent executions">
+            <table className="data-table" role="grid">
+              <thead>
+                <tr>
+                  {['Agent','Status','Summary','Duration','Ticket','Time',''].map(h => <th key={h} scope="col">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  [...Array(5)].map((_, i) => (
+                    <tr key={i}>
+                      {[...Array(7)].map((_, j) => <td key={j}><div className="skeleton h-4 rounded" /></td>)}
+                    </tr>
+                  ))
+                ) : executions.map(e => {
+                  const style = AGENT_STYLE[e.agent_name]
+                  return (
+                    <motion.tr key={e.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                      <td><span className={style?.cls ?? 'agent-badge bg-surface-raised text-ink-secondary'}>{style?.label ?? e.agent_name}</span></td>
+                      <td>
+                        {e.status === 'completed' ? <span className="flex items-center gap-1.5 text-success-dark text-xs font-medium"><CheckCircle2 className="w-3.5 h-3.5" />Completed</span> :
+                         e.status === 'failed'    ? <span className="flex items-center gap-1.5 text-danger text-xs font-medium"><XCircle className="w-3.5 h-3.5" />Failed</span> :
+                         <span className="flex items-center gap-1.5 text-warning-dark text-xs font-medium"><Clock className="w-3.5 h-3.5 animate-spin" />Running</span>}
+                      </td>
+                      <td className="max-w-xs">
+                        <div className="text-sm text-ink-secondary truncate">{e.output_summary || e.input_summary || '—'}</div>
+                        {e.error && <div className="text-xs text-danger mt-0.5 truncate">{e.error}</div>}
+                      </td>
+                      <td className="text-xs text-ink-muted whitespace-nowrap">{e.execution_time_ms ? `${e.execution_time_ms}ms` : '—'}</td>
+                      <td className="text-xs font-mono text-ink-muted">{e.ticket_id?.slice(0,8) ?? '—'}</td>
+                      <td className="text-xs text-ink-muted whitespace-nowrap">{timeAgo(e.created_at)}</td>
+                      <td>
+                        {e.reasoning && (
+                          <button onClick={() => setExpanded(expanded === e.id ? null : e.id)} className="btn-icon-sm" title="View reasoning">
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </motion.tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
           {!loading && executions.length === 0 && (
-            <div className="p-12 text-center text-text-muted text-sm">
-              No agent executions yet. Run AI orchestration on a ticket to see agent activity.
+            <div className="empty-state">
+              <Bot className="empty-icon" />
+              <div className="empty-title">No executions yet</div>
+              <div className="empty-desc">Run AI orchestration on a ticket to see agent activity here</div>
             </div>
           )}
         </div>
@@ -119,51 +139,62 @@ export default function AgentObservatory() {
 
       {tab === 'audits' && (
         <div className="space-y-3">
-          {loading ? (
-            [...Array(3)].map((_, i) => <div key={i} className="h-24 bg-surface-elevated rounded-xl border border-surface-border animate-pulse" />)
-          ) : audits.length === 0 ? (
-            <div className="p-12 text-center text-text-muted text-sm nexus-card">
-              No decision audits yet.
+          {loading ? [...Array(3)].map((_, i) => (
+            <div key={i} className="card p-4"><div className="skeleton h-16 rounded" /></div>
+          )) : audits.length === 0 ? (
+            <div className="card empty-state py-16">
+              <Bot className="empty-icon" />
+              <div className="empty-title">No decision audits yet</div>
             </div>
-          ) : audits.map((audit) => (
-            <motion.div key={audit.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="nexus-card p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-xs px-2 py-0.5 rounded border ${AGENT_COLORS[audit.agent_name] ?? 'text-text-muted border-surface-border'}`}>
-                      {audit.agent_name}
-                    </span>
-                    <span className="text-xs text-text-muted">{audit.decision_type}</span>
-                    {audit.confidence && (
-                      <span className="text-xs text-text-muted ml-auto">Confidence: {(audit.confidence * 100).toFixed(0)}%</span>
+          ) : audits.map((a, i) => {
+            const style = AGENT_STYLE[a.agent_name]
+            return (
+              <motion.div key={a.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
+                className="card p-5">
+                <div className="flex items-start gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      <span className={style?.cls ?? 'agent-badge'}>{style?.label ?? a.agent_name}</span>
+                      <span className="text-xs text-ink-muted px-2 py-0.5 bg-surface-raised rounded">{a.decision_type}</span>
+                      {a.confidence && (
+                        <span className="text-xs text-ink-muted ml-auto">{(a.confidence * 100).toFixed(0)}% confidence</span>
+                      )}
+                    </div>
+                    <div className="text-sm font-medium text-ink mb-1">{a.decision}</div>
+                    {(a.evidence ?? []).length > 0 && (
+                      <div className="text-xs text-ink-muted mt-1">
+                        Evidence: {a.evidence.slice(0, 2).join(' · ')}
+                      </div>
+                    )}
+                    <div className="text-[11px] text-ink-muted mt-2">{formatDate(a.created_at)}</div>
+                  </div>
+
+                  <div className="flex-shrink-0">
+                    {a.human_approved === null ? (
+                      <div className="flex gap-2" role="group" aria-label="Review decision">
+                        <button
+                          onClick={() => approve(a.id, true)}
+                          aria-label="Approve this AI decision"
+                          className="btn-sm bg-success-light text-success-dark border border-success/20 hover:bg-success/20">
+                          <ThumbsUp className="w-3.5 h-3.5" aria-hidden="true" /> Approve
+                        </button>
+                        <button
+                          onClick={() => approve(a.id, false)}
+                          aria-label="Reject this AI decision"
+                          className="btn-sm bg-danger-light text-danger-dark border border-danger/20 hover:bg-danger/20">
+                          <ThumbsDown className="w-3.5 h-3.5" aria-hidden="true" /> Reject
+                        </button>
+                      </div>
+                    ) : (
+                      <span className={`flex items-center gap-1.5 text-xs font-medium ${a.human_approved ? 'text-success-dark' : 'text-danger'}`}>
+                        {a.human_approved ? <><CheckCircle2 className="w-3.5 h-3.5" /> Approved</> : <><XCircle className="w-3.5 h-3.5" /> Rejected</>}
+                      </span>
                     )}
                   </div>
-                  <div className="text-sm text-text-primary font-medium mb-1">{audit.decision}</div>
-                  {(audit.evidence || []).length > 0 && (
-                    <div className="text-xs text-text-muted">
-                      Evidence: {audit.evidence.slice(0, 2).join(' · ')}
-                    </div>
-                  )}
-                  <div className="text-2xs text-text-dim mt-1">{formatDate(audit.created_at)}</div>
                 </div>
-
-                {audit.human_approved === null ? (
-                  <div className="flex gap-2 flex-shrink-0">
-                    <button onClick={() => approve(audit.id, true)} className="text-xs px-3 py-1.5 bg-status-low/10 text-status-low border border-status-low/20 rounded-lg hover:bg-status-low/20 transition-colors">
-                      Approve
-                    </button>
-                    <button onClick={() => approve(audit.id, false)} className="text-xs px-3 py-1.5 bg-status-critical/10 text-status-critical border border-status-critical/20 rounded-lg hover:bg-status-critical/20 transition-colors">
-                      Reject
-                    </button>
-                  </div>
-                ) : (
-                  <span className={`text-xs px-2 py-1 rounded flex-shrink-0 ${audit.human_approved ? 'bg-status-low/10 text-status-low' : 'bg-status-critical/10 text-status-critical'}`}>
-                    {audit.human_approved ? '✓ Approved' : '✗ Rejected'}
-                  </span>
-                )}
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            )
+          })}
         </div>
       )}
     </div>
