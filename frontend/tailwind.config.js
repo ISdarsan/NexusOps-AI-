@@ -1,6 +1,47 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+
+  /*
+   * Safelist — force JIT to pre-generate every custom utility used in
+   * @apply directives inside globals.css.  Without this, @apply fails
+   * because the CSS is processed before content scanning completes.
+   */
+  safelist: [
+    // ── Text ──────────────────────────────────────────────────────
+    'text-ink', 'text-ink-secondary', 'text-ink-muted', 'text-ink-disabled',
+    'text-primary', 'text-secondary', 'text-accent', 'text-info', 'text-white',
+    'text-success', 'text-success-dark',
+    'text-warning', 'text-warning-dark',
+    'text-danger',  'text-danger-dark',
+    // ── Background ────────────────────────────────────────────────
+    'bg-page', 'bg-canvas', 'bg-surface-raised', 'bg-surface-sunken',
+    'bg-primary', 'bg-primary-50', 'bg-primary-100', 'bg-primary-200',
+    'bg-secondary-light', 'bg-accent-light',
+    'bg-success', 'bg-success-light',
+    'bg-warning', 'bg-warning-light',
+    'bg-danger',  'bg-danger-light',
+    'bg-info',    'bg-info-light',
+    'bg-line', 'bg-ink',
+    // ── Border ────────────────────────────────────────────────────
+    'border-line', 'border-line-strong', 'border-line-subtle',
+    'border-primary', 'border-primary-200',
+    'border-secondary', 'border-secondary-light',
+    'border-success', 'border-warning', 'border-danger', 'border-info',
+    // ── Shadow ────────────────────────────────────────────────────
+    'shadow-xs', 'shadow-sm', 'shadow-md', 'shadow-lg',
+    'shadow-primary', 'shadow-primary-sm',
+    // ── Hover variants ────────────────────────────────────────────
+    'hover:text-ink', 'hover:text-primary',
+    'hover:bg-surface-raised', 'hover:bg-primary-50', 'hover:bg-primary-100',
+    'hover:border-line', 'hover:border-line-strong',
+    'hover:shadow-md',
+    // ── Focus variants ────────────────────────────────────────────
+    'focus:border-primary', 'focus-visible:ring-2',
+    // ── Active / pressed ─────────────────────────────────────────
+    'active:scale-95', 'active:scale-[0.98]',
+  ],
+
   theme: {
     extend: {
       colors: {
