@@ -5,7 +5,7 @@ export default {
     extend: {
       colors: {
         // ── Core Surfaces ──────────────────────────────────────
-        bg: '#F7F8FC',
+        page: '#F7F8FC',
         canvas: '#FFFFFF',
         'surface-raised': '#F0F1F9',
         'surface-sunken': '#ECEEF6',

@@ -101,16 +101,17 @@ export default function Sidebar() {
                 <button
                   key={id}
                   onClick={() => setPage(id)}
-                  title={collapsed ? label : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'w-full flex items-center rounded-lg transition-all duration-100 cursor-pointer mb-0.5',
+                    'w-full flex items-center rounded-lg transition-all duration-100 cursor-pointer mb-0.5 active:scale-95',
                     collapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2',
                     active
                       ? 'bg-primary-50 text-primary font-semibold'
                       : 'text-ink-secondary hover:text-ink hover:bg-surface-raised'
                   )}
                 >
-                  <Icon className={cn('flex-shrink-0', collapsed ? 'w-5 h-5' : 'w-4 h-4')} />
+                  <Icon className={cn('flex-shrink-0', collapsed ? 'w-5 h-5' : 'w-4 h-4')} aria-hidden="true" />
                   <AnimatePresence>
                     {!collapsed && (
                       <motion.span
@@ -153,14 +154,16 @@ export default function Sidebar() {
         )}
         <button
           onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
           className={cn(
-            'flex items-center justify-center rounded-lg transition-colors',
+            'flex items-center justify-center rounded-lg transition-colors active:scale-95',
             collapsed ? 'w-full py-2 text-ink-secondary hover:bg-surface-raised' : 'w-full py-1.5 gap-2 text-xs text-ink-muted hover:text-ink hover:bg-surface-raised'
           )}
         >
           {collapsed
-            ? <ChevronRight className="w-4 h-4" />
-            : <><ChevronLeft className="w-3.5 h-3.5" /><span>Collapse</span></>
+            ? <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            : <><ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" /><span>Collapse</span></>
           }
         </button>
       </div>

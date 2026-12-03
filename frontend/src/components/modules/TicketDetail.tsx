@@ -155,7 +155,7 @@ export default function TicketDetail({ ticketId, onClose, onRefresh }: {
               {/* Description */}
               <div>
                 <div className="label">Description</div>
-                <p className="text-sm text-ink-secondary leading-relaxed bg-bg rounded-lg p-3 border border-line">{ticket.description}</p>
+                <p className="text-sm text-ink-secondary leading-relaxed bg-page rounded-lg p-3 border border-line">{ticket.description}</p>
               </div>
 
               {/* Meta Grid */}
@@ -222,7 +222,7 @@ export default function TicketDetail({ ticketId, onClose, onRefresh }: {
                       <div className="w-7 h-7 rounded-full bg-surface-raised border border-line flex items-center justify-center flex-shrink-0 text-xs font-semibold text-ink-secondary">
                         {c.author_name.charAt(0)}
                       </div>
-                      <div className="flex-1 bg-bg rounded-lg p-3 border border-line">
+                      <div className="flex-1 bg-page rounded-lg p-3 border border-line">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-ink">{c.author_name}</span>
                           <span className="text-[10px] text-ink-muted">{timeAgo(c.created_at)}</span>

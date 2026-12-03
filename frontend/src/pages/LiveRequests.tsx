@@ -77,7 +77,7 @@ export default function LiveRequests() {
       <div className="card p-3">
         <div className="flex items-center gap-3 flex-wrap">
           {/* Search */}
-          <div className="flex items-center gap-2 bg-bg border border-line rounded-lg px-3 py-2 flex-1 min-w-48 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all">
+          <div className="flex items-center gap-2 bg-page border border-line rounded-lg px-3 py-2 flex-1 min-w-48 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all">
             <Search className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
             <input
               className="bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none flex-1"
@@ -128,12 +128,12 @@ export default function LiveRequests() {
 
       {/* Table */}
       <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="data-table w-full">
+        <div className="overflow-x-auto" aria-busy={loading} aria-label="Support tickets">
+          <table className="data-table w-full" role="grid">
             <thead>
               <tr>
                 {['Ticket #','Title','Department','Status','Priority','SLA','Assignee','Created',''].map(h => (
-                  <th key={h}>{h}</th>
+                  <th key={h} scope="col">{h}</th>
                 ))}
               </tr>
             </thead>

@@ -83,11 +83,11 @@ export default function AgentObservatory() {
 
       {tab === 'executions' && (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="data-table">
+          <div className="overflow-x-auto" aria-busy={loading} aria-label="Agent executions">
+            <table className="data-table" role="grid">
               <thead>
                 <tr>
-                  {['Agent','Status','Summary','Duration','Ticket','Time',''].map(h => <th key={h}>{h}</th>)}
+                  {['Agent','Status','Summary','Duration','Ticket','Time',''].map(h => <th key={h} scope="col">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -171,14 +171,18 @@ export default function AgentObservatory() {
 
                   <div className="flex-shrink-0">
                     {a.human_approved === null ? (
-                      <div className="flex gap-2">
-                        <button onClick={() => approve(a.id, true)}
+                      <div className="flex gap-2" role="group" aria-label="Review decision">
+                        <button
+                          onClick={() => approve(a.id, true)}
+                          aria-label="Approve this AI decision"
                           className="btn-sm bg-success-light text-success-dark border border-success/20 hover:bg-success/20">
-                          <ThumbsUp className="w-3.5 h-3.5" /> Approve
+                          <ThumbsUp className="w-3.5 h-3.5" aria-hidden="true" /> Approve
                         </button>
-                        <button onClick={() => approve(a.id, false)}
+                        <button
+                          onClick={() => approve(a.id, false)}
+                          aria-label="Reject this AI decision"
                           className="btn-sm bg-danger-light text-danger-dark border border-danger/20 hover:bg-danger/20">
-                          <ThumbsDown className="w-3.5 h-3.5" /> Reject
+                          <ThumbsDown className="w-3.5 h-3.5" aria-hidden="true" /> Reject
                         </button>
                       </div>
                     ) : (

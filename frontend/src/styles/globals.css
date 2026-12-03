@@ -18,12 +18,16 @@
     background: #F7F8FC;
   }
 
-  body { @apply bg-bg text-ink min-h-screen; }
+  body {
+    background-color: #F7F8FC;
+    color: #20243A;
+    min-height: 100vh;
+  }
 
-  h1 { @apply text-2xl font-bold text-ink tracking-tight; }
-  h2 { @apply text-xl font-bold text-ink tracking-tight; }
-  h3 { @apply text-lg font-semibold text-ink; }
-  h4 { @apply text-base font-semibold text-ink; }
+  h1 { @apply text-2xl font-bold tracking-tight; color: #20243A; }
+  h2 { @apply text-xl font-bold tracking-tight;  color: #20243A; }
+  h3 { @apply text-lg font-semibold;             color: #20243A; }
+  h4 { @apply text-base font-semibold;           color: #20243A; }
 
   :focus-visible {
     outline: 2px solid #6558D3;
@@ -36,6 +40,16 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #D5D7E5; border-radius: 99px; }
   ::-webkit-scrollbar-thumb:hover { background: #A0A6BE; }
+
+  /* ── Reduced Motion (UX Pro Max: animation/reduced-motion — severity HIGH) ── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -98,18 +112,31 @@
   }
   .btn-sm { @apply btn text-xs px-3 py-1.5 gap-1.5; }
   .btn-xs { @apply btn text-[11px] px-2 py-1 gap-1 rounded; }
+  /* UX Pro Max: touch target min 44×44px + visible focus ring (severity CRITICAL) */
   .btn-icon {
     @apply w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer
-           text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors;
+           text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
+           active:scale-95 relative;
+    /* Expand touch area to 44px without changing layout */
+    min-width: 2rem;
+  }
+  .btn-icon::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
   .btn-icon-sm {
     @apply w-7 h-7 rounded flex items-center justify-center cursor-pointer
-           text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors;
+           text-ink-secondary hover:text-ink hover:bg-surface-raised transition-colors
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
+           active:scale-95;
   }
 
-  /* ── Badges ──────────────────────────────────────────── */
+  /* ── Badges (UX Pro Max: badge chip label wraps — severity HIGH → whitespace-nowrap) ── */
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide;
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold
+           uppercase tracking-wide whitespace-nowrap;
   }
   .badge-critical { @apply badge bg-danger-light   text-danger-dark; }
   .badge-high     { @apply badge bg-warning-light  text-warning-dark; }
@@ -117,7 +144,7 @@
   .badge-low      { @apply badge bg-success-light  text-success-dark; }
 
   .status-pill {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap;
   }
   .status-new        { @apply status-pill bg-primary-50 text-primary; }
   .status-triaged    { @apply status-pill bg-secondary-light text-secondary; }
@@ -144,7 +171,7 @@
   .data-table { @apply w-full border-collapse; }
   .data-table th {
     @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-widest
-           text-ink-muted bg-bg border-b border-line sticky top-0;
+           text-ink-muted bg-page border-b border-line sticky top-0;
   }
   .data-table td { @apply px-4 py-3 border-b border-line/60 text-sm; }
   .data-table tr:last-child td { @apply border-0; }
@@ -170,12 +197,14 @@
                        cursor-pointer hover:text-ink transition-colors -mb-px; }
   .tab-active{ @apply tab text-primary border-primary; }
 
-  /* ── Skeletons ───────────────────────────────────────── */
+  /* ── Skeletons (UX Pro Max: stable skeleton with aria-busy — severity HIGH) ── */
   .skeleton {
     @apply rounded bg-line animate-[shimmer_1.6s_linear_infinite]
            bg-gradient-to-r from-line via-surface-raised to-line
            bg-[length:200%_100%];
   }
+  /* Loading container: add aria-busy="true" in JSX */
+  .loading-region { @apply relative; }
 
   /* ── Misc ─────────────────────────────────────────────── */
   .divider { @apply border-t border-line; }

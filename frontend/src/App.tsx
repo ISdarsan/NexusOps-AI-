@@ -49,11 +49,11 @@ export default function App() {
   const PageComponent = PAGES[currentPage] ?? CommandCenter
 
   return (
-    <div className="flex h-screen bg-bg overflow-hidden">
+    <div className="flex h-screen bg-page overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar />
-        <main className="flex-1 overflow-y-auto bg-bg">
+        <main className="flex-1 overflow-y-auto bg-page">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentPage}

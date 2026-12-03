@@ -70,7 +70,7 @@ export default function TopBar() {
       </div>
 
       {/* Search */}
-      <div className="flex items-center gap-2 bg-bg border border-line rounded-lg px-3 py-2 w-56 hover:border-line-strong transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
+      <div className="flex items-center gap-2 bg-page border border-line rounded-lg px-3 py-2 w-56 hover:border-line-strong transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
         <Search className="w-3.5 h-3.5 text-ink-muted flex-shrink-0" />
         <input
           className="bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none flex-1 w-full"
@@ -83,11 +83,19 @@ export default function TopBar() {
       <div ref={notifRef} className="relative">
         <button
           onClick={() => setShowNotifs(!showNotifs)}
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          aria-expanded={showNotifs}
+          aria-haspopup="true"
           className="btn-icon relative"
         >
-          <Bell className="w-4 h-4" />
+          <Bell className="w-4 h-4" aria-hidden="true" />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-danger text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
+            <span
+              role="status"
+              aria-atomic="true"
+              aria-label={`${Math.min(unreadCount, 9)} unread notifications`}
+              className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-danger text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none pointer-events-none"
+            >
               {Math.min(unreadCount, 9)}
             </span>
           )}

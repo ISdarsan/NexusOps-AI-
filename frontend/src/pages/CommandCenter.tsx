@@ -97,14 +97,23 @@ export default function CommandCenter() {
           <h2 className="page-title">Command Center</h2>
           <p className="page-desc">Real-time operational overview — all data live from database</p>
         </div>
-        <button onClick={() => load(true)} className="btn-outline btn-sm" disabled={refreshing}>
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+        <button
+          onClick={() => load(true)}
+          className="btn-outline btn-sm"
+          disabled={refreshing}
+          aria-label="Refresh dashboard data"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh
         </button>
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div
+        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+        aria-busy={loading}
+        aria-label="Key metrics"
+      >
         {loading ? (
           [...Array(8)].map((_, i) => <SkeletonCard key={i} />)
         ) : (<>

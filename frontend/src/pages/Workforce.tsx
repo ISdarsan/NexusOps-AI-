@@ -48,11 +48,11 @@ export default function Workforce() {
 
       {/* Employee Table */}
       <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="data-table">
+        <div className="overflow-x-auto" aria-busy={loading} aria-label="Employee roster">
+          <table className="data-table" role="grid">
             <thead>
               <tr>
-                {['Employee','Role','Department','Skills','Workload','Utilization','Status'].map(h => <th key={h}>{h}</th>)}
+                {['Employee','Role','Department','Skills','Workload','Utilization','Status'].map(h => <th key={h} scope="col">{h}</th>)}
               </tr>
             </thead>
             <tbody>

@@ -165,7 +165,7 @@ export default function IncidentIntelligence() {
                 {detail.description && (
                   <div>
                     <div className="label">Description</div>
-                    <p className="text-sm text-ink-secondary bg-bg rounded-lg p-3 border border-line leading-relaxed">{detail.description}</p>
+                    <p className="text-sm text-ink-secondary bg-page rounded-lg p-3 border border-line leading-relaxed">{detail.description}</p>
                   </div>
                 )}
 

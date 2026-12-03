@@ -113,7 +113,7 @@ export default function CreateTicketModal({ onClose, onCreated }: { onClose: () 
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-line flex justify-end gap-3 bg-bg/50">
+        <div className="px-6 py-4 border-t border-line flex justify-end gap-3 bg-page/50">
           <button className="btn-outline" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={submit} disabled={submitting}>
             {submitting ? (
