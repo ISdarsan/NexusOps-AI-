@@ -1,258 +1,267 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import { Zap, AlertTriangle, Plus, RefreshCw, ChevronRight, CheckCircle } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Zap, RefreshCw, CheckCircle, AlertTriangle, Clock, ChevronRight, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { timeAgo, formatDate } from '@/lib/utils'
 
-const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: 'text-status-critical', HIGH: 'text-status-high',
-  MEDIUM: 'text-status-medium', LOW: 'text-status-low',
+const SEV: Record<string, string> = {
+  CRITICAL: 'badge-critical', HIGH: 'badge-high', MEDIUM: 'badge-medium', LOW: 'badge-low',
+}
+const SEV_DOT: Record<string, string> = {
+  CRITICAL: 'bg-danger', HIGH: 'bg-warning', MEDIUM: 'bg-info', LOW: 'bg-success',
 }
 
 export default function IncidentIntelligence() {
-  const [incidents, setIncidents] = useState<any[]>([])
-  const [clusters, setClusters] = useState<any[]>([])
-  const [selected, setSelected] = useState<string | null>(null)
-  const [detail, setDetail] = useState<any>(null)
-  const [detecting, setDetecting] = useState(false)
-  const [creating, setCreating] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+  const [incidents,  setIncidents]  = useState<any[]>([])
+  const [clusters,   setClusters]   = useState<any[]>([])
+  const [selected,   setSelected]   = useState<string | null>(null)
+  const [detail,     setDetail]     = useState<any>(null)
+  const [detecting,  setDetecting]  = useState(false)
+  const [loading,    setLoading]    = useState(true)
+  const [confirming, setConfirming] = useState<any>(null)
 
   const load = async () => {
     setLoading(true)
-    try {
-      const inc = await api.incidents()
-      setIncidents(inc)
-    } finally { setLoading(false) }
+    try { setIncidents(await api.incidents()) } finally { setLoading(false) }
   }
 
   const detect = async () => {
     setDetecting(true)
-    try {
-      const res = await api.detectCorrelations(0.2)
-      setClusters(res.clusters || [])
-    } finally { setDetecting(false) }
+    try { const r = await api.detectCorrelations(0.2); setClusters(r.clusters ?? []) }
+    finally { setDetecting(false) }
   }
 
   const loadDetail = async (id: string) => {
-    const d = await api.incident(id)
-    setDetail(d)
     setSelected(id)
+    setDetail(await api.incident(id))
   }
 
   const confirmIncident = async (cluster: any) => {
-    const inc = await api.createIncident({
-      title: `Correlated Incident — ${cluster.affected_departments.join(', ')}`,
-      description: `Automatically detected correlation between ${cluster.ticket_count} tickets across departments: ${cluster.affected_departments.join(', ')}`,
-      severity: cluster.severity_suggestion,
-      ticket_ids: cluster.ticket_ids,
-    })
-    await load()
-    setClusters(prev => prev.filter(c => c !== cluster))
+    setConfirming(cluster)
+    try {
+      await api.createIncident({
+        title: `Correlated Incident — ${cluster.affected_departments.join(', ')}`,
+        description: `NexusOps detected correlation between ${cluster.ticket_count} tickets across: ${cluster.affected_departments.join(', ')}`,
+        severity: cluster.severity_suggestion,
+        ticket_ids: cluster.ticket_ids,
+      })
+      setClusters(prev => prev.filter(c => c !== cluster))
+      await load()
+    } finally { setConfirming(null) }
   }
 
   useEffect(() => { load(); detect() }, [])
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl">
-      <div className="flex items-center justify-between">
+    <div className="page-root">
+      <div className="page-header">
         <div>
-          <h2 className="text-xl font-bold text-text-primary">Incident Intelligence</h2>
-          <p className="text-sm text-text-muted mt-0.5">Swarm detection and incident correlation</p>
+          <h2 className="page-title">Incident Intelligence</h2>
+          <p className="page-desc">Swarm detection, correlation analysis and incident management</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={detect} disabled={detecting} className="btn-ghost text-xs">
-            <RefreshCw className={`w-3.5 h-3.5 ${detecting ? 'animate-spin' : ''}`} />
-            {detecting ? 'Detecting…' : 'Detect Correlations'}
-          </button>
-        </div>
+        <button onClick={detect} disabled={detecting} className="btn-outline btn-sm">
+          <RefreshCw className={`w-3.5 h-3.5 ${detecting ? 'animate-spin' : ''}`} />
+          {detecting ? 'Detecting…' : 'Detect Correlations'}
+        </button>
       </div>
 
       {/* Detected Clusters */}
-      {clusters.length > 0 && (
-        <div className="nexus-card p-4 border-status-high/30">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-status-high" />
-            <span className="text-sm font-semibold text-status-high">
-              {clusters.length} Potential Incident{clusters.length > 1 ? 's' : ''} Detected
-            </span>
-            <span className="text-xs text-text-muted">— NexusOps detected correlated tickets</span>
-          </div>
-
-          <div className="space-y-3">
-            {clusters.map((cluster, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-status-high/5 border border-status-high/20 rounded-lg"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="text-sm font-medium text-text-primary mb-1">
-                      {cluster.ticket_count} correlated tickets — {cluster.affected_departments.join(', ')}
+      <AnimatePresence>
+        {clusters.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="card border-warning/40 overflow-hidden">
+            <div className="px-5 py-4 bg-warning-light border-b border-warning/20 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-warning-dark" />
+              <span className="text-sm font-semibold text-warning-dark">{clusters.length} Potential Incident{clusters.length > 1 ? 's' : ''} Detected</span>
+              <span className="text-xs text-warning/70 ml-1">— NexusOps found correlated tickets</span>
+            </div>
+            <div className="divide-y divide-line/60">
+              {clusters.map((cl, i) => (
+                <div key={i} className="p-5 flex items-start gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-semibold text-ink">{cl.ticket_count} correlated tickets</span>
+                      <span className={`badge ${SEV[cl.severity_suggestion] ?? 'badge-high'}`}>{cl.severity_suggestion}</span>
                     </div>
-                    <div className="text-xs text-text-muted space-y-0.5">
-                      <div>Confidence: {(cluster.confidence * 100).toFixed(0)}% · Total affected users: {cluster.total_affected_users}</div>
-                      <div>Suggested severity: {cluster.severity_suggestion}</div>
+                    <div className="text-xs text-ink-secondary mb-2">
+                      Departments: {cl.affected_departments.join(', ')} · {cl.total_affected_users} users affected · {(cl.confidence * 100).toFixed(0)}% confidence
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {cluster.sample_tickets?.map((t: any) => (
-                        <span key={t.id} className="text-2xs bg-surface-overlay px-1.5 py-0.5 rounded text-text-muted">
-                          {t.ticket_number}: {t.title?.slice(0, 40)}…
+                    <div className="flex flex-wrap gap-1.5">
+                      {(cl.sample_tickets ?? []).slice(0, 3).map((t: any) => (
+                        <span key={t.id} className="text-[11px] bg-surface-raised border border-line px-2 py-0.5 rounded text-ink-secondary truncate max-w-[200px]">
+                          {t.ticket_number}: {t.title?.slice(0, 35)}…
                         </span>
                       ))}
                     </div>
                   </div>
                   <button
-                    onClick={() => confirmIncident(cluster)}
-                    className="btn-primary text-xs flex-shrink-0"
+                    onClick={() => confirmIncident(cl)}
+                    disabled={confirming === cl}
+                    className="btn-primary btn-sm flex-shrink-0"
                   >
-                    <CheckCircle className="w-3.5 h-3.5" /> Confirm Incident
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    {confirming === cl ? 'Creating…' : 'Confirm Incident'}
                   </button>
                 </div>
-              </motion.div>
-            ))}
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="grid grid-cols-5 gap-6">
+        {/* Incident List */}
+        <div className="col-span-2 card overflow-hidden">
+          <div className="card-header">
+            <span className="card-title">All Incidents ({incidents.length})</span>
           </div>
-        </div>
-      )}
-
-      {/* Active Incidents List */}
-      <div className="nexus-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-surface-border">
-          <span className="text-sm font-semibold text-text-primary">All Incidents ({incidents.length})</span>
-        </div>
-        <div className="divide-y divide-surface-border">
-          {loading ? (
-            [...Array(3)].map((_, i) => (
-              <div key={i} className="p-4 flex gap-4">
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-surface-overlay rounded animate-pulse w-3/4" />
-                  <div className="h-3 bg-surface-overlay rounded animate-pulse w-1/2" />
+          <div className="divide-y divide-line/60 max-h-[600px] overflow-y-auto">
+            {loading ? (
+              [...Array(4)].map((_, i) => (
+                <div key={i} className="p-4 space-y-2">
+                  <div className="skeleton h-4 w-3/4 rounded" />
+                  <div className="skeleton h-3 w-1/2 rounded" />
                 </div>
-              </div>
-            ))
-          ) : incidents.length === 0 ? (
-            <div className="p-12 text-center text-text-muted text-sm">No incidents found</div>
-          ) : incidents.map((inc) => (
-            <div
-              key={inc.id}
-              onClick={() => loadDetail(inc.id)}
-              className={`p-4 hover:bg-surface-overlay cursor-pointer transition-colors ${selected === inc.id ? 'bg-surface-overlay' : ''}`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-mono text-text-muted">{inc.incident_number}</span>
-                    <span className={`text-xs font-semibold ${SEVERITY_COLORS[inc.severity] ?? 'text-text-muted'}`}>{inc.severity}</span>
-                    <span className="text-xs text-text-muted">{inc.status}</span>
+              ))
+            ) : incidents.length === 0 ? (
+              <div className="empty-state"><Zap className="empty-icon" /><div className="empty-title">No incidents</div></div>
+            ) : incidents.map(inc => (
+              <button key={inc.id} onClick={() => loadDetail(inc.id)}
+                className={`w-full text-left p-4 hover:bg-surface-raised transition-colors ${selected === inc.id ? 'bg-primary-50' : ''}`}>
+                <div className="flex items-start gap-3">
+                  <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${SEV_DOT[inc.severity] ?? 'bg-ink-muted'}`} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-xs font-mono text-ink-muted">{inc.incident_number}</span>
+                      <span className={`badge text-[10px] ${SEV[inc.severity] ?? ''}`}>{inc.severity}</span>
+                    </div>
+                    <div className="text-sm font-medium text-ink leading-snug mb-1 truncate">{inc.title}</div>
+                    <div className="text-xs text-ink-muted">{inc.linked_ticket_count} tickets · {timeAgo(inc.detected_at)}</div>
                   </div>
-                  <div className="text-sm font-medium text-text-primary">{inc.title}</div>
-                  <div className="text-xs text-text-muted mt-1">
-                    {inc.linked_ticket_count} tickets · {inc.affected_departments?.join(', ')}
-                  </div>
+                  {selected === inc.id && <ChevronRight className="w-4 h-4 text-primary flex-shrink-0 mt-1" />}
                 </div>
-                <div className="text-right flex-shrink-0">
-                  <div className="text-xs text-text-muted">{timeAgo(inc.detected_at)}</div>
-                  {inc.linked_ticket_count > 0 && (
-                    <div className="text-xs text-accent-cyan mt-1">{inc.linked_ticket_count} linked</div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Incident Detail Panel */}
-      {selected && detail && (
-        <motion.div
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="nexus-card p-6 space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-text-primary">{detail.title}</h3>
-            <button onClick={() => setSelected(null)} className="text-text-muted hover:text-text-secondary text-xs">Close</button>
-          </div>
-
-          <div className="grid grid-cols-3 gap-4 text-sm">
-            <div><div className="text-xs text-text-muted mb-0.5">Severity</div><div className={`font-medium ${SEVERITY_COLORS[detail.severity]}`}>{detail.severity}</div></div>
-            <div><div className="text-xs text-text-muted mb-0.5">Status</div><div className="font-medium text-text-primary">{detail.status}</div></div>
-            <div><div className="text-xs text-text-muted mb-0.5">Detected</div><div className="text-text-secondary">{timeAgo(detail.detected_at)}</div></div>
-          </div>
-
-          {detail.description && (
-            <div>
-              <div className="text-xs text-text-muted mb-1">Description</div>
-              <p className="text-sm text-text-secondary bg-surface-overlay p-3 rounded-lg">{detail.description}</p>
-            </div>
-          )}
-
-          {detail.root_cause && (
-            <div>
-              <div className="text-xs text-text-muted mb-1">Root Cause</div>
-              <p className="text-sm text-text-secondary">{detail.root_cause}</p>
-            </div>
-          )}
-
-          {detail.action_checklist?.length > 0 && (
-            <div>
-              <div className="text-xs text-text-muted mb-2">Action Checklist</div>
-              <div className="space-y-1">
-                {detail.action_checklist.map((item: any, i: number) => (
-                  <div key={i} className={`flex items-center gap-2 text-sm ${item.done ? 'text-text-muted line-through' : 'text-text-secondary'}`}>
-                    <CheckCircle className={`w-3.5 h-3.5 ${item.done ? 'text-status-low' : 'text-surface-border'}`} />
-                    {item.task}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {detail.timeline?.length > 0 && (
-            <div>
-              <div className="text-xs text-text-muted mb-2">Timeline</div>
-              <div className="space-y-2">
-                {detail.timeline.map((event: any, i: number) => (
-                  <div key={i} className="flex gap-3 text-xs">
-                    <div className="text-text-dim w-32 flex-shrink-0">{formatDate(event.time)}</div>
-                    <div className="text-text-secondary">{event.event}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Linked Tickets */}
-          {detail.linked_tickets?.length > 0 && (
-            <div>
-              <div className="text-xs text-text-muted mb-2">Linked Tickets ({detail.linked_tickets.length})</div>
-              <div className="space-y-1">
-                {detail.linked_tickets.map((t: any) => (
-                  <div key={t.id} className="flex items-center gap-2 text-xs text-text-secondary">
-                    <span className="font-mono text-accent-cyan">{t.ticket_number}</span>
-                    <span className="truncate">{t.title}</span>
-                    <span className="ml-auto text-text-muted">{t.department}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Status Update */}
-          <div className="flex gap-2 pt-2 border-t border-surface-border">
-            {['INVESTIGATING', 'MITIGATING', 'RESOLVED'].map(s => (
-              <button key={s} onClick={async () => { await api.updateIncident(detail.id, { status: s }); await loadDetail(detail.id) }}
-                className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-                  detail.status === s ? 'bg-accent-cyan/10 border-accent-cyan/30 text-accent-cyan' : 'bg-surface-base border-surface-border text-text-muted hover:text-text-secondary'
-                }`}>
-                {s}
               </button>
             ))}
           </div>
-        </motion.div>
-      )}
+        </div>
+
+        {/* Detail Panel */}
+        <div className="col-span-3">
+          {selected && detail ? (
+            <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="card overflow-hidden">
+              <div className="card-header">
+                <div>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-xs font-mono text-ink-muted">{detail.incident_number}</span>
+                    <span className={`badge ${SEV[detail.severity] ?? ''}`}>{detail.severity}</span>
+                    <span className="text-xs text-ink-muted">{detail.status}</span>
+                  </div>
+                  <h3 className="text-base font-semibold text-ink">{detail.title}</h3>
+                </div>
+                <button onClick={() => setSelected(null)} className="btn-icon"><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="p-5 space-y-5">
+                {detail.description && (
+                  <div>
+                    <div className="label">Description</div>
+                    <p className="text-sm text-ink-secondary bg-bg rounded-lg p-3 border border-line leading-relaxed">{detail.description}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  <div><div className="label">Detected</div><div className="font-medium text-ink">{timeAgo(detail.detected_at)}</div></div>
+                  <div><div className="label">Linked Tickets</div><div className="font-medium text-ink">{detail.linked_ticket_count}</div></div>
+                  <div><div className="label">Status</div><div className="font-medium text-ink">{detail.status}</div></div>
+                </div>
+
+                {(detail.affected_departments ?? []).length > 0 && (
+                  <div>
+                    <div className="label">Affected Departments</div>
+                    <div className="flex flex-wrap gap-2">
+                      {detail.affected_departments.map((d: string) => (
+                        <span key={d} className="text-xs px-2.5 py-1 bg-danger-light text-danger-dark rounded-lg font-medium">{d}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {detail.root_cause && (
+                  <div>
+                    <div className="label">Root Cause</div>
+                    <p className="text-sm text-ink-secondary">{detail.root_cause}</p>
+                  </div>
+                )}
+
+                {(detail.action_checklist ?? []).length > 0 && (
+                  <div>
+                    <div className="label">Action Checklist</div>
+                    <div className="space-y-2">
+                      {detail.action_checklist.map((item: any, i: number) => (
+                        <div key={i} className={`flex items-center gap-2.5 text-sm ${item.done ? 'text-ink-muted' : 'text-ink'}`}>
+                          <CheckCircle className={`w-4 h-4 flex-shrink-0 ${item.done ? 'text-success' : 'text-line-strong'}`} />
+                          <span className={item.done ? 'line-through' : ''}>{item.task}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(detail.timeline ?? []).length > 0 && (
+                  <div>
+                    <div className="label">Timeline</div>
+                    <div className="space-y-2">
+                      {detail.timeline.map((ev: any, i: number) => (
+                        <div key={i} className="flex gap-3 text-xs">
+                          <div className="flex flex-col items-center">
+                            <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
+                            {i < detail.timeline.length - 1 && <div className="w-px flex-1 bg-line mt-1" />}
+                          </div>
+                          <div className="pb-3">
+                            <div className="text-ink-muted mb-0.5">{formatDate(ev.time)}</div>
+                            <div className="text-ink-secondary">{ev.event}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(detail.linked_tickets ?? []).length > 0 && (
+                  <div>
+                    <div className="label">Linked Tickets</div>
+                    <div className="space-y-1">
+                      {detail.linked_tickets.map((t: any) => (
+                        <div key={t.id} className="flex items-center gap-2 text-xs py-1">
+                          <span className="font-mono text-primary font-medium">{t.ticket_number}</span>
+                          <span className="text-ink-secondary truncate flex-1">{t.title}</span>
+                          <span className="text-ink-muted">{t.department}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Status actions */}
+                <div className="pt-3 border-t border-line flex flex-wrap gap-2">
+                  {['INVESTIGATING','MITIGATING','RESOLVED'].map(s => (
+                    <button key={s} onClick={async () => { await api.updateIncident(detail.id, { status: s }); await loadDetail(detail.id) }}
+                      className={`btn-sm ${detail.status === s ? 'btn-primary' : 'btn-outline'}`}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <div className="card empty-state h-64">
+              <Zap className="empty-icon" />
+              <div className="empty-title">Select an incident</div>
+              <div className="empty-desc">Click any incident from the list to view full details, timeline and linked tickets</div>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

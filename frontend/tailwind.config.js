@@ -1,69 +1,149 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: ['class'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        // NexusOps design tokens
-        surface: {
-          base: '#080E1A',
-          elevated: '#0F1829',
-          overlay: '#16213A',
-          border: '#1E2D47',
-          'border-subtle': '#152038',
+        // ── Core Surfaces ──────────────────────────────────────
+        bg: '#F7F8FC',
+        canvas: '#FFFFFF',
+        'surface-raised': '#F0F1F9',
+        'surface-sunken': '#ECEEF6',
+
+        // ── Brand ─────────────────────────────────────────────
+        primary: {
+          DEFAULT: '#6558D3',
+          50:  '#F0EEFB',
+          100: '#E0DCF7',
+          200: '#C2BAF0',
+          300: '#A397E8',
+          400: '#8575DF',
+          500: '#6558D3',
+          600: '#5346C4',
+          700: '#4237A8',
+          800: '#32288C',
+          900: '#221A70',
+        },
+        secondary: {
+          DEFAULT: '#8B7CF6',
+          light: '#EDE9FE',
         },
         accent: {
-          cyan: '#06B6D4',
-          'cyan-dim': '#0E7490',
-          violet: '#8B5CF6',
-          'violet-dim': '#6D28D9',
-          blue: '#3B82F6',
+          DEFAULT: '#38BDF8',
+          light: '#E0F5FF',
         },
-        status: {
-          critical: '#EF4444',
-          'critical-dim': '#7F1D1D',
-          high: '#F97316',
-          'high-dim': '#7C2D12',
-          medium: '#F59E0B',
-          'medium-dim': '#78350F',
-          low: '#10B981',
-          'low-dim': '#064E3B',
-          info: '#3B82F6',
+
+        // ── Semantic ───────────────────────────────────────────
+        success: {
+          DEFAULT: '#16A37A',
+          light: '#DCFAEF',
+          dark:  '#0D7558',
         },
-        text: {
-          primary: '#F1F5F9',
-          secondary: '#94A3B8',
-          muted: '#475569',
-          dim: '#334155',
+        warning: {
+          DEFAULT: '#E9A23B',
+          light: '#FEF3DC',
+          dark:  '#B87520',
         },
+        danger: {
+          DEFAULT: '#E45B70',
+          light: '#FDE8EC',
+          dark:  '#C03050',
+        },
+        info: {
+          DEFAULT: '#3B82F6',
+          light: '#DBEAFE',
+        },
+
+        // ── Text ──────────────────────────────────────────────
+        ink: {
+          DEFAULT: '#20243A',
+          secondary: '#7B8197',
+          muted: '#A0A6BE',
+          disabled: '#C8CCDB',
+        },
+
+        // ── Borders ───────────────────────────────────────────
+        line: {
+          DEFAULT: '#E9EAF2',
+          strong: '#D5D7E5',
+          subtle: '#F2F3F9',
+        },
+
+        // ── Priority aliases ──────────────────────────────────
+        critical: '#E45B70',
+        high:     '#E9A23B',
+        medium:   '#3B82F6',
+        low:      '#16A37A',
       },
+
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
+
       fontSize: {
-        '2xs': ['0.625rem', { lineHeight: '1rem' }],
+        '2xs': ['0.625rem', { lineHeight: '0.875rem' }],
+        xs:   ['0.75rem',  { lineHeight: '1.125rem' }],
+        sm:   ['0.875rem', { lineHeight: '1.375rem' }],
+        base: ['1rem',     { lineHeight: '1.625rem' }],
+        lg:   ['1.125rem', { lineHeight: '1.75rem' }],
+        xl:   ['1.25rem',  { lineHeight: '1.875rem' }],
+        '2xl':['1.5rem',   { lineHeight: '2rem' }],
+        '3xl':['1.875rem', { lineHeight: '2.375rem' }],
       },
+
+      borderRadius: {
+        sm:  '6px',
+        DEFAULT: '8px',
+        md:  '10px',
+        lg:  '12px',
+        xl:  '16px',
+        '2xl': '20px',
+        full: '9999px',
+      },
+
       boxShadow: {
-        'glow-cyan': '0 0 20px rgba(6, 182, 212, 0.15)',
-        'glow-violet': '0 0 20px rgba(139, 92, 246, 0.15)',
-        'card': '0 1px 3px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.3)',
+        'xs':   '0 1px 2px rgba(32,36,58,0.05)',
+        'sm':   '0 1px 3px rgba(32,36,58,0.08), 0 1px 2px rgba(32,36,58,0.04)',
+        'md':   '0 4px 8px rgba(32,36,58,0.08), 0 2px 4px rgba(32,36,58,0.04)',
+        'lg':   '0 8px 24px rgba(32,36,58,0.10), 0 2px 6px rgba(32,36,58,0.05)',
+        'xl':   '0 20px 40px rgba(32,36,58,0.12), 0 4px 10px rgba(32,36,58,0.06)',
+        'inner-sm': 'inset 0 1px 2px rgba(32,36,58,0.06)',
+        'primary': '0 4px 14px rgba(101,88,211,0.25)',
+        'primary-sm': '0 2px 8px rgba(101,88,211,0.20)',
       },
+
+      spacing: {
+        '4.5': '1.125rem',
+        '13':  '3.25rem',
+        '15':  '3.75rem',
+        '18':  '4.5rem',
+        '22':  '5.5rem',
+        '26':  '6.5rem',
+      },
+
       animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'slide-in': 'slideIn 0.2s ease-out',
-        'fade-in': 'fadeIn 0.3s ease-out',
+        'fade-in':    'fadeIn 0.2s ease-out',
+        'slide-up':   'slideUp 0.25s ease-out',
+        'slide-right':'slideRight 0.25s ease-out',
+        'scale-in':   'scaleIn 0.15s ease-out',
+        'pulse-soft': 'pulseSoft 2.5s ease-in-out infinite',
+        'shimmer':    'shimmer 1.6s linear infinite',
+        'count-up':   'countUp 0.6s ease-out',
       },
+
       keyframes: {
-        slideIn: {
-          '0%': { transform: 'translateX(-8px)', opacity: '0' },
-          '100%': { transform: 'translateX(0)', opacity: '1' },
-        },
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
+        fadeIn:    { from: { opacity: '0' }, to: { opacity: '1' } },
+        slideUp:   { from: { transform: 'translateY(8px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
+        slideRight:{ from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },
+        scaleIn:   { from: { transform: 'scale(0.96)', opacity: '0' }, to: { transform: 'scale(1)', opacity: '1' } },
+        pulseSoft: { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.5' } },
+        shimmer:   { from: { backgroundPosition: '-200% 0' }, to: { backgroundPosition: '200% 0' } },
+        countUp:   { from: { transform: 'translateY(10px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
+      },
+
+      transitionTimingFunction: {
+        'spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
       },
     },
   },
